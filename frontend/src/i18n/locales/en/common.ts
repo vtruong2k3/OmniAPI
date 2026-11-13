@@ -32,6 +32,7 @@ export default {
     password: 'Password',
     submit: 'Submit',
     back: 'Back',
+    backToHome: 'Back to Home',
     next: 'Next',
     yes: 'Yes',
     no: 'No',
@@ -219,6 +220,10 @@ export default {
   // Auth
   auth: {
     welcomeBack: 'Welcome Back',
+    welcomeBackTitle: 'Welcome Back!',
+    welcomeBackDesc: 'To keep connected with us please login with your personal info',
+    newHereTitle: 'New Here?',
+    newHereDesc: 'Sign up and discover a great amount of new opportunities!',
     signInToAccount: 'Sign in to your account to continue',
     signIn: 'Sign In',
     signingIn: 'Signing in...',

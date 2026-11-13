@@ -32,6 +32,7 @@ export default {
     password: '密码',
     submit: '提交',
     back: '返回',
+    backToHome: '返回首页',
     next: '下一步',
     yes: '是',
     no: '否',
@@ -219,6 +220,10 @@ export default {
   // Auth
   auth: {
     welcomeBack: '欢迎回来',
+    welcomeBackTitle: '欢迎回来！',
+    welcomeBackDesc: '请使用您的个人信息登录以保持连接。',
+    newHereTitle: '新用户注册',
+    newHereDesc: '注册新账号，开启高效 AI Gateway 体验。',
     signInToAccount: '登录您的账户以继续',
     signIn: '登录',
     signingIn: '登录中...',
