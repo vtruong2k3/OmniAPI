@@ -94,10 +94,11 @@ const heroCopyStyle = computed(() => {
 
 const routingParallaxStyle = computed(() => {
   if (prefersReducedMotion.value) return {}
-  const ry = smoothPtrX.value * 2.5
-  const ty = Math.max(-40, Math.min(40, (smoothScroll.value - viewportHeight * 0.95) * -0.055))
+  const ry = smoothPtrX.value * 3.0
+  const rx = -smoothPtrY.value * 2.2
+  const ty = Math.max(-34, Math.min(34, (smoothScroll.value - viewportHeight * 0.95) * -0.05))
   return {
-    transform: `perspective(1400px) translate3d(0, ${ty.toFixed(1)}px, 0) rotateY(${ry.toFixed(2)}deg) scale(1.06)`,
+    transform: `perspective(1400px) translate3d(0, ${ty.toFixed(1)}px, 0) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`,
   }
 })
 
@@ -134,22 +135,50 @@ const ECOSYSTEM_LOGOS = [
 
 // ==================== Chapter 2: Interactive Route Switch ====================
 const activeRouteMode = ref<'primary' | 'failover'>('primary')
-const routeTelemetry = computed(() =>
+
+const routingPools = computed(() => {
+  const isFailover = activeRouteMode.value === 'failover'
+  return [
+    {
+      id: 'A-1',
+      name: 'Anthropic OAuth',
+      icon: '/models/claude.svg',
+      mono: false,
+      latency: isFailover ? '429' : '18 ms',
+      load: isFailover ? 0 : 74,
+      status: isFailover ? 'Tạm cô lập' : 'Đang nhận',
+      tone: isFailover ? 'muted' : 'active',
+      targetMode: 'primary' as const,
+    },
+    {
+      id: 'A-2',
+      name: 'OpenAI API Pool',
+      icon: '/models/openai.svg',
+      mono: true,
+      latency: '22 ms',
+      load: isFailover ? 38 : 46,
+      status: 'Sẵn sàng',
+      tone: 'idle',
+      targetMode: 'primary' as const,
+    },
+    {
+      id: 'B-1',
+      name: 'Dự phòng chéo vùng',
+      icon: '/models/gemini.svg',
+      mono: false,
+      latency: '27 ms',
+      load: isFailover ? 82 : 14,
+      status: isFailover ? 'Đang gánh luồng' : 'Chờ kích hoạt',
+      tone: isFailover ? 'failover' : 'idle',
+      targetMode: 'failover' as const,
+    },
+  ]
+})
+
+const routingOutcome = computed(() =>
   activeRouteMode.value === 'primary'
-    ? {
-        label: 'Anthropic Primary · Pool A',
-        status: '200 OK · Sticky Active',
-        latency: '18 ms',
-        hitRate: '99.98%',
-        note: 'Lưu giữ nguyên ngữ cảnh hội thoại và Prompt Cache trên cùng một tài khoản thượng nguồn.',
-      }
-    : {
-        label: 'Failover Mesh · Pool B',
-        status: 'Switched · Zero Drop',
-        latency: '27 ms',
-        hitRate: 'Auto-Heal',
-        note: 'Khi chạm 429 hoặc lỗi luồng trước token đầu tiên, yêu cầu chuyển mạch tức thì mà không làm gián đoạn client.',
-      }
+    ? '200 OK · Sticky session & Prompt Cache giữ nguyên trên A-1'
+    : '200 OK · Chuyển mạch sang B-1 trong 27 ms · Không gián đoạn'
 )
 
 // ==================== Chapter 3: Interactive Cache Savings Slider ====================
@@ -261,13 +290,75 @@ function selectAtlasRoute(id: number) {
 
 const activeCodeTab = ref('claude-code')
 const codeCopied = ref(false)
+const integrateUrlCopied = ref(false)
 const isSimulating = ref(false)
 const simLines = ref<string[]>([])
 let simTimer: ReturnType<typeof setInterval> | null = null
 
+const integrateBaseUrl = computed(() => `${apiBaseUrl.value}/v1`)
+
+const CODE_TAB_META: Record<string, string> = {
+  'claude-code': 'env.sh',
+  python: 'client.py',
+  cursor: 'config.json',
+  curl: 'request.sh',
+}
+
+interface CodeToken {
+  text: string
+  cls: string
+}
+
 const currentCodeSnippet = computed(
   () => codeTabs.value.find((t) => t.id === activeCodeTab.value)?.code || ''
 )
+
+const currentCodeMeta = computed(() => CODE_TAB_META[activeCodeTab.value] || 'code')
+
+function tokenizeCodeLine(line: string): CodeToken[] {
+  if (!line.length) return [{ text: ' ', cls: 'text-transparent' }]
+  const tokens: CodeToken[] = []
+  const pattern =
+    /("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b(?:export|from|import|for|in|curl|claude|print|true|false|POST)\b|-[XHdp]\b|\b(?:base_url|api_key|model|messages|stream|end)\b)/g
+  let lastIndex = 0
+  let match: RegExpExecArray | null
+  while ((match = pattern.exec(line)) !== null) {
+    if (match.index > lastIndex) {
+      tokens.push({ text: line.slice(lastIndex, match.index), cls: 'text-[#D7E4E7]' })
+    }
+    const tok = match[0]
+    let cls = 'text-[#D7E4E7]'
+    if (tok.startsWith('"') || tok.startsWith("'")) {
+      cls = 'text-[#E8D5A8]'
+    } else if (tok.startsWith('-') || /^(?:base_url|api_key|model|messages|stream|end)$/.test(tok)) {
+      cls = 'text-[#93C5FD]'
+    } else {
+      cls = 'text-primary-300'
+    }
+    tokens.push({ text: tok, cls })
+    lastIndex = pattern.lastIndex
+  }
+  if (lastIndex < line.length) {
+    tokens.push({ text: line.slice(lastIndex), cls: 'text-[#D7E4E7]' })
+  }
+  return tokens
+}
+
+const highlightedCodeLines = computed(() =>
+  currentCodeSnippet.value.split('\n').map((line) => tokenizeCodeLine(line))
+)
+
+async function copyIntegrateBaseUrl() {
+  try {
+    await navigator.clipboard.writeText(integrateBaseUrl.value)
+    integrateUrlCopied.value = true
+    setTimeout(() => {
+      integrateUrlCopied.value = false
+    }, 1800)
+  } catch {
+    integrateUrlCopied.value = false
+  }
+}
 
 async function copyCodeSnippet() {
   try {
@@ -609,91 +700,199 @@ onBeforeUnmount(() => {
     <!-- ================================================================ -->
     <!-- CHAPTER 2: FULL-BLEED OPTICAL ROUTING MATRIX (Bleed-Left Photo)  -->
     <!-- ================================================================ -->
-    <section id="routing" class="relative flex min-h-[700px] w-full items-center overflow-hidden bg-[#060A0D] py-24 lg:min-h-[760px]">
-      <!-- Full-bleed edge-to-edge macro routing render -->
+    <section id="routing" class="relative flex min-h-[760px] w-full items-center overflow-hidden bg-[#060A0D] py-20 lg:min-h-[860px]">
+      <!-- Subtle ambient optical backlight pool synced to Sticky / Failover mode -->
       <div class="pointer-events-none absolute inset-0 overflow-hidden">
-        <img
-          src="/home-demo/chapter-routing-matrix.jpg"
-          alt="Hệ thống định tuyến quang học đa kênh OmniAPI"
-          class="h-full w-full object-cover object-left opacity-80 will-change-transform lg:opacity-95"
-          :style="routingParallaxStyle"
-          loading="lazy"
-        />
+        <div
+          class="absolute inset-0 transition-opacity duration-700"
+          :class="activeRouteMode === 'primary' ? 'opacity-100' : 'opacity-25'"
+          style="background: radial-gradient(circle at 31% 50%, rgba(20,184,166,0.28) 0%, rgba(15,118,110,0.11) 30%, transparent 62%)"
+        ></div>
+        <div
+          class="absolute inset-0 transition-opacity duration-700"
+          :class="activeRouteMode === 'failover' ? 'opacity-100' : 'opacity-0'"
+          style="background: radial-gradient(circle at 31% 50%, rgba(226,149,75,0.3) 0%, rgba(180,83,9,0.1) 30%, transparent 62%)"
+        ></div>
+
+        <!-- Subtle precision floor glow line matching the laser beam height -->
+        <div
+          class="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 opacity-25 transition-colors duration-700"
+          :class="activeRouteMode === 'failover' ? 'bg-gradient-to-r from-transparent via-amber-400/60 to-transparent' : 'bg-gradient-to-r from-transparent via-teal-400/60 to-transparent'"
+        ></div>
+
+        <!-- Full-bleed transparent 3D AI Optical Routing Core spanning edge-to-edge -->
+        <div
+          class="absolute -left-[8%] top-1/2 w-[126%] -translate-y-1/2 opacity-60 sm:-left-[4%] sm:w-[102%] sm:opacity-80 lg:-left-[1%] lg:w-[78%] lg:opacity-100 xl:left-0 xl:w-[76%]"
+        >
+          <div class="will-change-transform" :style="routingParallaxStyle">
+            <img
+              src="/home-demo/routing-ai-core.webp"
+              alt="Lõi chip AI quang học 3D với các luồng dữ liệu hội tụ qua vòng kính OmniAPI"
+              class="routing-float h-auto w-full select-none object-contain transition-[filter] duration-700 ease-out"
+              :class="
+                activeRouteMode === 'failover'
+                  ? 'hue-rotate-[-22deg] saturate-125 brightness-105'
+                  : 'drop-shadow-[0_24px_70px_rgba(20,184,166,0.22)]'
+              "
+              loading="lazy"
+            />
+          </div>
+        </div>
+
+        <!-- Gentle right-side readability scrim letting the laser beam run full width -->
         <div
           class="absolute inset-0"
-          style="background: linear-gradient(90deg, rgba(6,10,13,0.12) 0%, rgba(6,10,13,0.52) 48%, rgba(6,10,13,0.92) 72%, rgba(6,10,13,0.96) 100%)"
+          style="background: linear-gradient(90deg, rgba(6,10,13,0) 0%, rgba(6,10,13,0) 38%, rgba(6,10,13,0.48) 60%, rgba(6,10,13,0.78) 100%)"
         ></div>
         <div
           class="absolute inset-0"
-          style="background: linear-gradient(180deg, #060A0D 0%, transparent 18%, transparent 82%, #060A0D 100%)"
+          style="background: linear-gradient(180deg, #060A0D 0%, transparent 12%, transparent 88%, #060A0D 100%)"
         ></div>
       </div>
 
-      <div class="relative z-10 flex w-full justify-end px-6 sm:px-10 lg:px-16 xl:px-24">
-        <div class="w-full max-w-xl" data-reveal>
-          <p class="mb-4 font-mono text-[11px] tracking-[0.2em] uppercase text-teal-300/90">
-            Định tuyến thông minh
-          </p>
-          <h2 class="text-3xl font-semibold leading-[1.12] tracking-[-0.03em] text-[#F1F5F4] sm:text-5xl">
-            Nhiều luồng vào.<br />Một đường truyền sạch.
+      <div class="relative z-10 flex w-full justify-end px-6 sm:px-10 lg:px-12 xl:px-16">
+        <div class="w-full max-w-[680px]" data-reveal>
+          <h2 class="text-[clamp(2.15rem,3.8vw,3.5rem)] font-semibold leading-[1.08] tracking-[-0.03em] text-[#F1F5F4]">
+            Định tuyến tự động giữa các pool tài khoản.
           </h2>
-          <p class="mt-5 text-base leading-[1.7] text-[#A8B7BC]">
-            Hợp nhất nhiều tài khoản OAuth, API Key và endpoint đa vùng vào một pool duy nhất. Chuyển mạch tự động ngay khi gặp giới hạn tốc độ hoặc lỗi luồng trước token đầu tiên.
+          <p class="mt-4 max-w-[560px] text-[15.5px] leading-[1.68] text-[#A2B6BC]">
+            Gom tài khoản OAuth, API Key và endpoint đa vùng vào một pool chung. Khi chạm 429 hoặc lỗi luồng trước token đầu, hệ thống chuyển sang kênh dự phòng mà client không thấy gián đoạn.
           </p>
 
-          <!-- Interactive Route Switch Control -->
-          <div class="mt-9 rounded-2xl border border-white/10 bg-[#0C1419]/75 p-5 backdrop-blur-xl">
-            <div class="mb-5 flex rounded-full border border-white/10 bg-black/35 p-1">
+          <!-- Open-air hairline pool switchboard (synced with 3D optical core backlight) -->
+          <div class="mt-9 border-t border-white/10 pt-5">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <span class="font-mono text-[11.5px] tracking-wide text-[#839A9F]">
+                Trạng thái pool thượng nguồn
+              </span>
+
+              <div class="inline-flex items-center gap-1.5">
+                <button
+                  type="button"
+                  class="rounded-lg px-4 py-2 text-xs font-semibold transition-colors duration-200"
+                  :class="
+                    activeRouteMode === 'primary'
+                      ? 'bg-primary-500 text-[#031211]'
+                      : 'border border-white/10 bg-white/[0.03] text-[#9AAFB4] hover:border-white/25 hover:text-white'
+                  "
+                  @click="activeRouteMode = 'primary'"
+                >
+                  Kênh chính
+                </button>
+                <button
+                  type="button"
+                  class="rounded-lg px-4 py-2 text-xs font-semibold transition-colors duration-200"
+                  :class="
+                    activeRouteMode === 'failover'
+                      ? 'bg-[#E2954B] text-[#140A02]'
+                      : 'border border-white/10 bg-white/[0.03] text-[#9AAFB4] hover:border-white/25 hover:text-white'
+                  "
+                  @click="activeRouteMode = 'failover'"
+                >
+                  Thử failover
+                </button>
+              </div>
+            </div>
+
+            <div class="divide-y divide-white/[0.08] border-y border-white/[0.08]">
               <button
+                v-for="pool in routingPools"
+                :key="pool.id"
                 type="button"
-                class="flex-1 rounded-full py-2 text-xs font-medium transition-all duration-300"
+                class="group flex w-full items-center gap-3 px-3 py-4 text-left transition-colors duration-200 hover:bg-white/[0.04] sm:gap-5"
                 :class="
-                  activeRouteMode === 'primary'
-                    ? 'bg-teal-400 text-[#041010] shadow-sm'
-                    : 'text-[#93A3A8] hover:text-white'
+                  pool.tone === 'active'
+                    ? 'bg-primary-500/[0.08]'
+                    : pool.tone === 'failover'
+                      ? 'bg-[#E2954B]/[0.1]'
+                      : 'bg-[#060A0D]/30'
                 "
-                @click="activeRouteMode = 'primary'"
+                @click="activeRouteMode = pool.targetMode"
               >
-                Kênh chính (Sticky)
-              </button>
-              <button
-                type="button"
-                class="flex-1 rounded-full py-2 text-xs font-medium transition-all duration-300"
-                :class="
-                  activeRouteMode === 'failover'
-                    ? 'bg-[#E2954B] text-[#140A02] shadow-sm'
-                    : 'text-[#93A3A8] hover:text-white'
-                "
-                @click="activeRouteMode = 'failover'"
-              >
-                Mô phỏng Failover
+                <span class="w-9 shrink-0 font-mono text-[11.5px] tabular-nums text-[#7E949A]">
+                  {{ pool.id }}
+                </span>
+
+                <div class="flex min-w-0 flex-1 items-center gap-3">
+                  <img
+                    :src="pool.icon"
+                    :alt="pool.name"
+                    class="h-5 w-5 shrink-0 object-contain"
+                    :class="[
+                      { 'brightness-0 invert': pool.mono },
+                      pool.tone === 'muted' ? 'opacity-40' : 'opacity-95',
+                    ]"
+                  />
+                  <span
+                    class="truncate text-[14.5px] font-medium transition-colors"
+                    :class="
+                      pool.tone === 'muted'
+                        ? 'text-[#6F8287] line-through decoration-white/20'
+                        : 'text-[#EBF2F2] group-hover:text-white'
+                    "
+                  >
+                    {{ pool.name }}
+                  </span>
+                </div>
+
+                <!-- Slim load gauge -->
+                <div class="hidden h-1.5 w-24 shrink-0 overflow-hidden rounded-full bg-white/10 sm:block md:w-28">
+                  <div
+                    class="h-full rounded-full transition-all duration-500"
+                    :class="
+                      pool.tone === 'active'
+                        ? 'bg-primary-400'
+                        : pool.tone === 'failover'
+                          ? 'bg-[#E2954B]'
+                          : 'bg-white/30'
+                    "
+                    :style="{ width: `${pool.load}%` }"
+                  ></div>
+                </div>
+
+                <span
+                  class="w-14 shrink-0 text-right font-mono text-[12.5px] tabular-nums"
+                  :class="
+                    pool.tone === 'active'
+                      ? 'text-primary-300'
+                      : pool.tone === 'failover'
+                        ? 'text-[#F2BA83]'
+                        : pool.tone === 'muted'
+                          ? 'text-[#E2954B]'
+                          : 'text-[#9AAFB4]'
+                  "
+                >
+                  {{ pool.latency }}
+                </span>
+
+                <span
+                  class="hidden w-[116px] shrink-0 text-right font-mono text-[11.5px] sm:inline-block"
+                  :class="
+                    pool.tone === 'active'
+                      ? 'text-primary-300'
+                      : pool.tone === 'failover'
+                        ? 'text-[#F2BA83]'
+                        : 'text-[#7E949A]'
+                  "
+                >
+                  {{ pool.status }}
+                </span>
               </button>
             </div>
 
-            <div class="flex items-center justify-between border-b border-white/10 pb-3 font-mono text-xs">
-              <span class="flex items-center gap-2 text-[#F1F5F4]">
-                <span
-                  class="h-2 w-2 rounded-full transition-colors duration-300"
-                  :class="activeRouteMode === 'primary' ? 'bg-teal-400' : 'bg-[#E2954B]'"
-                ></span>
-                {{ routeTelemetry.label }}
-              </span>
+            <!-- Live output status line -->
+            <div class="mt-4 flex items-center gap-2.5 font-mono text-[12px]">
+              <span
+                class="h-1.5 w-1.5 shrink-0 rounded-full transition-colors duration-300"
+                :class="activeRouteMode === 'primary' ? 'bg-primary-400' : 'bg-[#E2954B]'"
+                aria-hidden="true"
+              ></span>
               <span
                 class="transition-colors duration-300"
-                :class="activeRouteMode === 'primary' ? 'text-teal-300' : 'text-[#F2BA83]'"
+                :class="activeRouteMode === 'primary' ? 'text-[#B5CACF]' : 'text-[#F2BA83]'"
               >
-                {{ routeTelemetry.status }}
+                {{ routingOutcome }}
               </span>
-            </div>
-
-            <div class="mt-4 flex items-end justify-between gap-4">
-              <p class="max-w-xs text-xs leading-relaxed text-[#93A3A8]">
-                {{ routeTelemetry.note }}
-              </p>
-              <div class="shrink-0 text-right font-mono tabular-nums">
-                <div class="text-xl font-semibold text-[#F1F5F4]">{{ routeTelemetry.latency }}</div>
-                <div class="text-[10px] tracking-wider uppercase text-[#93A3A8]">{{ routeTelemetry.hitRate }}</div>
-              </div>
             </div>
           </div>
         </div>
@@ -877,93 +1076,165 @@ onBeforeUnmount(() => {
     </section>
 
     <!-- ================================================================ -->
-    <!-- CHAPTER 6: FLOATING SMOKED-GLASS INTEGRATION STAGE               -->
+    <!-- CHAPTER 6: FULL-WIDTH INTEGRATION WORKBENCH                      -->
     <!-- ================================================================ -->
-    <section id="integrate" class="relative w-full overflow-hidden bg-[#060A0D] py-28">
-      <!-- Subtle blurred fluted-glass ambient image filling viewport width -->
+    <section id="integrate" class="relative w-full overflow-hidden border-t border-white/[0.06] bg-[#060A0D] py-24 lg:py-28">
+      <!-- Subtle fluted-glass ambient backdrop filling viewport width -->
       <div class="pointer-events-none absolute inset-0 overflow-hidden">
         <img
           src="/home-demo/ecosystem-glass-macro.jpg"
           alt=""
-          class="h-full w-full scale-110 object-cover opacity-30 blur-md"
+          class="h-full w-full scale-105 object-cover opacity-20 blur-md"
           loading="lazy"
         />
         <div
           class="absolute inset-0"
-          style="background: linear-gradient(180deg, #060A0D 0%, rgba(6,10,13,0.5) 50%, #060A0D 100%)"
+          style="background: linear-gradient(180deg, #060A0D 0%, rgba(6,10,13,0.62) 50%, #060A0D 100%)"
         ></div>
       </div>
 
-      <div class="relative z-10 mx-auto w-full max-w-5xl px-6 sm:px-10">
-        <div class="mb-12 flex flex-col items-start justify-between gap-6 md:flex-row md:items-end" data-reveal>
-          <div class="max-w-xl">
-            <p class="mb-3 font-mono text-[11px] tracking-[0.2em] uppercase text-teal-300/90">
-              Tích hợp tức thì
-            </p>
-            <h2 class="text-3xl font-semibold leading-[1.12] tracking-[-0.03em] text-[#F1F5F4] sm:text-5xl">
+      <div class="relative z-10 w-full px-6 sm:px-10 lg:px-14 xl:px-20">
+        <div class="grid w-full grid-cols-1 items-start gap-12 lg:grid-cols-12 lg:gap-14" data-reveal>
+          <!-- Left: Headline + real Base URL + 3-step guide -->
+          <div class="lg:col-span-5">
+            <h2 class="text-[clamp(2.15rem,3.6vw,3.35rem)] font-semibold leading-[1.09] tracking-[-0.03em] text-[#F1F5F4]">
               Thay đúng một dòng Base URL.
             </h2>
-          </div>
-          <p class="max-w-sm text-sm leading-relaxed text-[#A8B7BC]">
-            Hoạt động trực tiếp với Claude Code, Cursor, Cline, OpenAI SDK và chuẩn REST/SSE hiện có của bạn.
-          </p>
-        </div>
+            <p class="mt-4 max-w-[460px] text-[15.5px] leading-[1.68] text-[#9AAFB4]">
+              Giữ nguyên Claude Code, Cursor, Cline, OpenAI SDK hay lệnh cURL hiện tại — chỉ đổi địa chỉ đích và dán khóa API của bạn.
+            </p>
 
-        <!-- Smoked glass console -->
-        <div
-          class="overflow-hidden rounded-[26px] border border-white/15 bg-[#0A1116]/85 shadow-[0_32px_90px_-24px_rgba(0,0,0,0.8)] backdrop-blur-2xl"
-          data-reveal
-        >
-          <!-- Header bar -->
-          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-5 py-3.5">
-            <div class="flex flex-wrap items-center gap-1.5">
-              <button
-                v-for="tab in codeTabs"
-                :key="tab.id"
-                type="button"
-                class="rounded-full px-3.5 py-1.5 text-xs font-medium transition-all"
-                :class="
-                  activeCodeTab === tab.id
-                    ? 'bg-white/15 text-[#F1F5F4]'
-                    : 'text-[#93A3A8] hover:text-white'
-                "
-                @click="activeCodeTab = tab.id"
-              >
-                {{ tab.label }}
-              </button>
+            <!-- Live Base URL copy row -->
+            <div class="mt-8">
+              <div class="mb-2 font-mono text-[11px] text-[#7E949A]">Endpoint dùng chung</div>
+              <div class="flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-[#070E12]/85 px-4 py-3 backdrop-blur-md">
+                <code class="min-w-0 truncate font-mono text-[13px] text-[#E6F0EF]">
+                  {{ integrateBaseUrl }}
+                </code>
+                <button
+                  type="button"
+                  class="shrink-0 font-mono text-[11.5px] font-medium transition-colors"
+                  :class="integrateUrlCopied ? 'text-primary-300' : 'text-[#9AAFB4] hover:text-primary-200'"
+                  @click="copyIntegrateBaseUrl"
+                >
+                  {{ integrateUrlCopied ? 'Đã sao chép' : 'Sao chép' }}
+                </button>
+              </div>
             </div>
 
-            <div class="flex items-center gap-2">
-              <button
-                type="button"
-                class="rounded-full border border-white/15 px-3.5 py-1.5 font-mono text-[11px] text-[#CBD5E1] transition-colors hover:border-teal-400/50 hover:text-teal-200"
-                @click="copyCodeSnippet"
-              >
-                {{ codeCopied ? 'Đã sao chép' : 'Copy' }}
-              </button>
-              <button
-                type="button"
-                :disabled="isSimulating"
-                class="rounded-full bg-teal-400 px-3.5 py-1.5 text-xs font-semibold text-[#041010] transition-colors hover:bg-teal-300 disabled:opacity-60"
-                @click="runStreamDemo"
-              >
-                {{ isSimulating ? 'Đang chạy…' : 'Chạy mô phỏng' }}
-              </button>
+            <!-- Sequential 3-step checklist -->
+            <div class="mt-8 divide-y divide-white/[0.08] border-y border-white/[0.08]">
+              <div class="flex items-baseline gap-4 py-3.5 text-[14px] text-[#C7D6D9]">
+                <span class="w-4 shrink-0 font-mono text-[11.5px] text-primary-300 tabular-nums">1</span>
+                <span>Trỏ biến môi trường hoặc <code class="font-mono text-[12.5px] text-[#E8D5A8]">base_url</code> về OmniAPI</span>
+              </div>
+              <div class="flex items-baseline gap-4 py-3.5 text-[14px] text-[#C7D6D9]">
+                <span class="w-4 shrink-0 font-mono text-[11.5px] text-primary-300 tabular-nums">2</span>
+                <span>Dán khóa <code class="font-mono text-[12.5px] text-[#93C5FD]">sk-omniapi-…</code> từ Dashboard</span>
+              </div>
+              <div class="flex items-baseline gap-4 py-3.5 text-[14px] text-[#C7D6D9]">
+                <span class="w-4 shrink-0 font-mono text-[11.5px] text-primary-300 tabular-nums">3</span>
+                <span>Gọi Claude, OpenAI, Gemini qua cùng chuẩn REST / SSE</span>
+              </div>
             </div>
           </div>
 
-          <!-- Code snippet -->
-          <pre class="overflow-x-auto p-6 font-mono text-[13px] leading-[1.75] text-[#D7E4E7] sm:p-8"><code>{{ currentCodeSnippet }}</code></pre>
+          <!-- Right: Sleek flat IDE code workbench -->
+          <div class="overflow-hidden rounded-xl border border-white/10 bg-[#070E12]/90 backdrop-blur-xl lg:col-span-7">
+            <!-- Underline tab bar -->
+            <div class="flex items-center justify-between gap-4 overflow-x-auto border-b border-white/10 px-4 sm:px-6">
+              <div class="flex items-center gap-5">
+                <button
+                  v-for="tab in codeTabs"
+                  :key="tab.id"
+                  type="button"
+                  class="-mb-px shrink-0 border-b-2 py-3.5 text-[13px] font-medium transition-colors"
+                  :class="
+                    activeCodeTab === tab.id
+                      ? 'border-primary-400 text-[#F1F5F4]'
+                      : 'border-transparent text-[#839A9F] hover:text-[#D4E0E3]'
+                  "
+                  @click="activeCodeTab = tab.id"
+                >
+                  {{ tab.label }}
+                </button>
+              </div>
+              <span class="hidden shrink-0 font-mono text-[11px] text-[#60757B] sm:inline">
+                {{ currentCodeMeta }}
+              </span>
+            </div>
 
-          <!-- Live Simulated Stream Output -->
-          <div v-if="simLines.length" class="border-t border-white/10 bg-[#05080B]/90 px-6 py-5 font-mono text-xs leading-7 sm:px-8">
-            <div
-              v-for="(line, i) in simLines"
-              :key="i"
-              class="sim-line"
-              :class="getSimLineClass(line)"
-            >
-              {{ line }}
+            <!-- Syntax-highlighted code with line numbers -->
+            <div class="overflow-x-auto px-4 py-6 font-mono text-[13px] leading-[1.8] sm:px-6 sm:py-7">
+              <div
+                v-for="(tokens, lineIdx) in highlightedCodeLines"
+                :key="`${activeCodeTab}-${lineIdx}`"
+                class="flex min-w-max gap-5"
+              >
+                <span class="w-5 shrink-0 select-none text-right text-[11.5px] text-[#4C6066] tabular-nums">
+                  {{ lineIdx + 1 }}
+                </span>
+                <span class="whitespace-pre"><span
+                  v-for="(tok, tokIdx) in tokens"
+                  :key="tokIdx"
+                  :class="tok.cls"
+                >{{ tok.text }}</span></span>
+              </div>
+            </div>
+
+            <!-- Footer action bar -->
+            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-[#05090C]/90 px-4 py-3 sm:px-6">
+              <div class="flex items-center gap-2 font-mono text-[11.5px] text-[#839A9F]">
+                <span
+                  class="h-1.5 w-1.5 rounded-full"
+                  :class="
+                    isSimulating
+                      ? 'bg-primary-400'
+                      : simLines.length
+                        ? 'bg-primary-400'
+                        : 'bg-[#4C6066]'
+                  "
+                ></span>
+                <span>
+                  {{
+                    isSimulating
+                      ? 'Đang stream phản hồi SSE…'
+                      : simLines.length
+                        ? '200 OK · Hoàn tất mô phỏng'
+                        : 'Sẵn sàng chạy thử'
+                  }}
+                </span>
+              </div>
+
+              <div class="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  class="rounded-lg border border-white/10 bg-white/[0.03] px-3.5 py-1.5 font-mono text-[11.5px] text-[#C7D6D9] transition-colors hover:border-white/25 hover:text-white"
+                  @click="copyCodeSnippet"
+                >
+                  {{ codeCopied ? 'Đã sao chép' : 'Sao chép' }}
+                </button>
+                <button
+                  type="button"
+                  :disabled="isSimulating"
+                  class="rounded-lg bg-primary-500 px-4 py-1.5 text-xs font-semibold text-[#031211] transition-colors hover:bg-primary-400 disabled:opacity-60"
+                  @click="runStreamDemo"
+                >
+                  {{ isSimulating ? 'Đang chạy…' : 'Chạy thử' }}
+                </button>
+              </div>
+            </div>
+
+            <!-- Live Simulated Stream Output -->
+            <div v-if="simLines.length" class="border-t border-white/[0.08] bg-[#04070A] px-4 py-4 font-mono text-[12px] leading-7 sm:px-6">
+              <div
+                v-for="(line, i) in simLines"
+                :key="i"
+                class="sim-line"
+                :class="getSimLineClass(line)"
+              >
+                {{ line }}
+              </div>
             </div>
           </div>
         </div>
@@ -1135,6 +1406,15 @@ onBeforeUnmount(() => {
   50% { transform: scaleX(1.1); opacity: 1; }
 }
 
+.routing-float {
+  animation: routingFloat 6.5s ease-in-out infinite;
+}
+
+@keyframes routingFloat {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -10px, 0); }
+}
+
 /* Custom optical range slider */
 .demo-range {
   -webkit-appearance: none;
@@ -1190,7 +1470,8 @@ onBeforeUnmount(() => {
   }
 
   .marquee-track,
-  .scroll-cue-line {
+  .scroll-cue-line,
+  .routing-float {
     animation: none !important;
   }
 }
