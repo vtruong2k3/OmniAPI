@@ -1,0 +1,1142 @@
+<script setup lang="ts">
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { useAuthStore, useAppStore } from '@/stores'
+import { sanitizeUrl } from '@/utils/url'
+import { FeatureFlags, isFeatureFlagEnabled } from '@/utils/featureFlags'
+import OpticalHeroCanvas from '@/components/home-demo/OpticalHeroCanvas.vue'
+import ModelCoverflowGlass from '@/components/home-demo/ModelCoverflowGlass.vue'
+
+const authStore = useAuthStore()
+const appStore = useAppStore()
+
+const siteName = computed(() => appStore.cachedPublicSettings?.site_name || appStore.siteName || 'OmniAPI')
+const siteLogo = computed(() =>
+  sanitizeUrl(appStore.cachedPublicSettings?.site_logo || appStore.siteLogo || '', {
+    allowRelative: true,
+    allowDataUrl: true,
+  })
+)
+const docUrl = computed(() => sanitizeUrl(appStore.cachedPublicSettings?.doc_url || appStore.docUrl || ''))
+const apiBaseUrl = computed(() => {
+  const configured = appStore.cachedPublicSettings?.api_base_url || appStore.apiBaseUrl || ''
+  if (configured.trim()) return configured.trim().replace(/\/+$/, '')
+  return typeof window !== 'undefined' ? window.location.origin : 'https://api.omniapi.local'
+})
+
+const isAuthenticated = computed(() => authStore.isAuthenticated)
+const isAdmin = computed(() => authStore.isAdmin)
+const dashboardPath = computed(() => (isAdmin.value ? '/admin/dashboard' : '/dashboard'))
+const modelPlazaEnabled = computed(() => isFeatureFlagEnabled(FeatureFlags.modelPlaza))
+const modelPlazaRequiresAuth = computed(
+  () => appStore.cachedPublicSettings?.model_plaza_require_auth === true
+)
+const showModelPlazaEntry = computed(
+  () => modelPlazaEnabled.value && (isAuthenticated.value || !modelPlazaRequiresAuth.value)
+)
+const currentYear = computed(() => new Date().getFullYear())
+
+// ==================== Scroll & Pointer 3D Motion Rig ====================
+const rootRef = ref<HTMLElement | null>(null)
+const navScrolled = ref(false)
+const pointerX = ref(0)
+const pointerY = ref(0)
+const scrollY = ref(0)
+const smoothPtrX = ref(0)
+const smoothPtrY = ref(0)
+const smoothScroll = ref(0)
+const prefersReducedMotion = ref(false)
+const isTouchDevice = ref(false)
+
+let motionRaf: number | null = null
+let revealObserver: IntersectionObserver | null = null
+let viewportHeight = 900
+
+function onPointerMove(e: PointerEvent) {
+  if (isTouchDevice.value || prefersReducedMotion.value) return
+  const vw = Math.max(window.innerWidth, 1)
+  const vh = Math.max(window.innerHeight, 1)
+  pointerX.value = (e.clientX / vw) * 2 - 1
+  pointerY.value = (e.clientY / vh) * 2 - 1
+}
+
+function onPointerLeaveWindow() {
+  pointerX.value = 0
+  pointerY.value = 0
+}
+
+function onScroll() {
+  scrollY.value = window.scrollY || 0
+  navScrolled.value = scrollY.value > 36
+}
+
+function onResize() {
+  viewportHeight = Math.max(window.innerHeight, 1)
+}
+
+function tickMotion() {
+  smoothPtrX.value += (pointerX.value - smoothPtrX.value) * 0.065
+  smoothPtrY.value += (pointerY.value - smoothPtrY.value) * 0.065
+  smoothScroll.value += (scrollY.value - smoothScroll.value) * 0.09
+  motionRaf = requestAnimationFrame(tickMotion)
+}
+
+const heroProgress = computed(() => Math.min(Math.max(smoothScroll.value / Math.max(viewportHeight, 1), 0), 1.4))
+
+const heroImageStyle = computed(() => {
+  if (prefersReducedMotion.value) return {}
+  const rx = -smoothPtrY.value * 3.2
+  const ry = smoothPtrX.value * 4.2
+  const tx = -smoothPtrX.value * 18
+  const ty = smoothScroll.value * 0.16 - smoothPtrY.value * 12
+  const scale = 1.07 + heroProgress.value * 0.09
+  return {
+    transform: `perspective(1200px) translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) scale(${scale.toFixed(3)})`,
+  }
+})
+
+const heroCopyStyle = computed(() => {
+  if (prefersReducedMotion.value) return {}
+  const ty = smoothScroll.value * 0.12
+  const opacity = Math.max(0, 1 - heroProgress.value * 0.92)
+  return {
+    transform: `translate3d(0, ${ty.toFixed(1)}px, 0)`,
+    opacity: opacity.toFixed(3),
+  }
+})
+
+const routingParallaxStyle = computed(() => {
+  if (prefersReducedMotion.value) return {}
+  const ry = smoothPtrX.value * 2.5
+  const ty = Math.max(-40, Math.min(40, (smoothScroll.value - viewportHeight * 0.95) * -0.055))
+  return {
+    transform: `perspective(1400px) translate3d(0, ${ty.toFixed(1)}px, 0) rotateY(${ry.toFixed(2)}deg) scale(1.06)`,
+  }
+})
+
+const cacheParallaxStyle = computed(() => {
+  if (prefersReducedMotion.value) return {}
+  const rx = -smoothPtrY.value * 2.6
+  const ty = Math.max(-45, Math.min(45, (smoothScroll.value - viewportHeight * 1.75) * -0.06))
+  return {
+    transform: `perspective(1400px) translate3d(0, ${ty.toFixed(1)}px, 0) rotateX(${rx.toFixed(2)}deg) scale(1.05)`,
+  }
+})
+
+const globeParallaxStyle = computed(() => {
+  if (prefersReducedMotion.value) return {}
+  const ty = Math.max(-50, Math.min(50, (smoothScroll.value - viewportHeight * 3.1) * -0.065))
+  return {
+    transform: `translate3d(0, ${ty.toFixed(1)}px, 0) scale(1.08)`,
+  }
+})
+
+// ==================== Provider Marquee ====================
+const ECOSYSTEM_LOGOS = [
+  { name: 'Claude', src: '/models/claude.svg', mono: false },
+  { name: 'OpenAI', src: '/models/openai.svg', mono: true },
+  { name: 'Gemini', src: '/models/gemini.svg', mono: false },
+  { name: 'DeepSeek', src: '/models/deepseek.svg', mono: false },
+  { name: 'Grok', src: '/models/grok.svg', mono: true },
+  { name: 'Qwen', src: '/models/qwen.svg', mono: false },
+  { name: 'Meta Llama', src: '/models/meta.svg', mono: false },
+  { name: 'Mistral', src: '/models/mistral.svg', mono: false },
+  { name: 'Perplexity', src: '/models/perplexity.svg', mono: true },
+  { name: 'Cohere', src: '/models/cohere.svg', mono: false },
+]
+
+// ==================== Chapter 2: Interactive Route Switch ====================
+const activeRouteMode = ref<'primary' | 'failover'>('primary')
+const routeTelemetry = computed(() =>
+  activeRouteMode.value === 'primary'
+    ? {
+        label: 'Anthropic Primary · Pool A',
+        status: '200 OK · Sticky Active',
+        latency: '18 ms',
+        hitRate: '99.98%',
+        note: 'Lưu giữ nguyên ngữ cảnh hội thoại và Prompt Cache trên cùng một tài khoản thượng nguồn.',
+      }
+    : {
+        label: 'Failover Mesh · Pool B',
+        status: 'Switched · Zero Drop',
+        latency: '27 ms',
+        hitRate: 'Auto-Heal',
+        note: 'Khi chạm 429 hoặc lỗi luồng trước token đầu tiên, yêu cầu chuyển mạch tức thì mà không làm gián đoạn client.',
+      }
+)
+
+// ==================== Chapter 3: Interactive Cache Savings Slider ====================
+const contextTokensK = ref(400)
+const cacheHitPct = 80
+const estimatedMonthlyRequests = 1000
+const baseInputPricePerM = 5 // USD illustrative estimate
+const cachedMultiplier = 0.2
+
+const costWithoutCache = computed(() => {
+  const totalM = (contextTokensK.value / 1000) * estimatedMonthlyRequests
+  return totalM * baseInputPricePerM
+})
+
+const costWithCache = computed(() => {
+  const uncachedRatio = 1 - cacheHitPct / 100
+  const effectivePrice = baseInputPricePerM * (uncachedRatio + (cacheHitPct / 100) * cachedMultiplier)
+  const totalM = (contextTokensK.value / 1000) * estimatedMonthlyRequests
+  return totalM * effectivePrice
+})
+
+const savingsPercent = computed(() => {
+  if (costWithoutCache.value <= 0) return 0
+  return Math.round(((costWithoutCache.value - costWithCache.value) / costWithoutCache.value) * 100)
+})
+
+const formattedContextLabel = computed(() =>
+  contextTokensK.value >= 1000 ? `${(contextTokensK.value / 1000).toFixed(1)}M` : `${contextTokensK.value}K`
+)
+
+// ==================== Chapter 5: Subtle Region Beacons ====================
+const REGION_BEACONS = [
+  { id: 'us', name: 'US-East', latency: '24ms', left: '22%', top: '58%' },
+  { id: 'eu', name: 'Frankfurt', latency: '31ms', left: '47%', top: '49%' },
+  { id: 'sg', name: 'Singapore', latency: '18ms', left: '72%', top: '63%' },
+  { id: 'jp', name: 'Tokyo', latency: '26ms', left: '81%', top: '53%' },
+]
+
+// ==================== Chapter 6: Floating Code Stage ====================
+const codeTabs = computed(() => [
+  {
+    id: 'claude-code',
+    label: 'Claude Code',
+    code: `export ANTHROPIC_BASE_URL="${apiBaseUrl.value}/v1"
+export ANTHROPIC_AUTH_TOKEN="sk-omniapi-your-key"
+
+claude -p "Tối ưu pipeline định tuyến streaming SSE"`,
+  },
+  {
+    id: 'python',
+    label: 'Python SDK',
+    code: `from openai import OpenAI
+
+client = OpenAI(
+    base_url="${apiBaseUrl.value}/v1",
+    api_key="sk-omniapi-your-key"
+)
+
+stream = client.chat.completions.create(
+    model="gpt-6.3-astra",
+    messages=[{"role": "user", "content": "Xin chào OmniAPI!"}],
+    stream=True
+)
+for chunk in stream:
+    print(chunk.choices[0].delta.content or "", end="")`,
+  },
+  {
+    id: 'cursor',
+    label: 'Cursor / Cline',
+    code: `{
+  "api_endpoint": "${apiBaseUrl.value}/v1",
+  "api_key": "sk-omniapi-your-key",
+  "model": "claude-opus-5-6",
+  "sticky_session": true,
+  "prompt_cache": "auto"
+}`,
+  },
+  {
+    id: 'curl',
+    label: 'cURL',
+    code: `curl -X POST "${apiBaseUrl.value}/v1/messages" \\
+  -H "Authorization: Bearer sk-omniapi-your-key" \\
+  -H "anthropic-version: 2023-06-01" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "model": "claude-opus-5-6",
+    "max_tokens": 1024,
+    "stream": true,
+    "messages": [{"role": "user", "content": "Ping gateway"}]
+  }'`,
+  },
+])
+
+const activeCodeTab = ref('claude-code')
+const codeCopied = ref(false)
+const isSimulating = ref(false)
+const simLines = ref<string[]>([])
+let simTimer: ReturnType<typeof setInterval> | null = null
+
+const currentCodeSnippet = computed(
+  () => codeTabs.value.find((t) => t.id === activeCodeTab.value)?.code || ''
+)
+
+async function copyCodeSnippet() {
+  try {
+    await navigator.clipboard.writeText(currentCodeSnippet.value)
+    codeCopied.value = true
+    setTimeout(() => {
+      codeCopied.value = false
+    }, 1800)
+  } catch {
+    codeCopied.value = false
+  }
+}
+
+function getSimLineClass(line: string): string {
+  if (line.startsWith('✓')) return 'text-teal-300'
+  if (line.trimStart().startsWith('"')) return 'text-[#F1F5F4]'
+  return 'text-[#8DA0A6]'
+}
+
+function runStreamDemo() {
+  if (isSimulating.value) return
+  if (simTimer) clearInterval(simTimer)
+  isSimulating.value = true
+  simLines.value = []
+
+  const frames = [
+    `→ POST ${apiBaseUrl.value}/v1/messages  [model: claude-opus-5-6]`,
+    `· AUTH   key sk-omniapi… hợp lệ  |  sticky-session: locked`,
+    `· ROUTE  Pool A (#02) · TTFT 19ms · cache_read_ratio: 0.82`,
+    `  200 OK — streaming SSE tokens…`,
+    `  "Chào bạn — OmniAPI đã kết nối thành công qua luồng quang học ổn định."`,
+    `✓ DONE   142 tokens · 82% prompt cache hit · failover sẵn sàng`,
+  ]
+
+  let i = 0
+  simTimer = setInterval(() => {
+    if (i < frames.length) {
+      simLines.value.push(frames[i])
+      i++
+    } else {
+      if (simTimer) clearInterval(simTimer)
+      simTimer = null
+      isSimulating.value = false
+    }
+  }, 340)
+}
+
+function ensureDemoFonts() {
+  if (typeof document === 'undefined') return
+  const id = 'omni-demo-google-fonts'
+  if (document.getElementById(id)) return
+  const link = document.createElement('link')
+  link.id = id
+  link.rel = 'stylesheet'
+  link.href =
+    'https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap'
+  document.head.appendChild(link)
+}
+
+function setupScrollReveals() {
+  const root = rootRef.value
+  if (!root) return
+  const targets = root.querySelectorAll<HTMLElement>('[data-reveal]')
+  if (prefersReducedMotion.value || typeof IntersectionObserver === 'undefined') {
+    targets.forEach((el) => el.classList.add('is-revealed'))
+    return
+  }
+
+  revealObserver = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-revealed')
+          revealObserver?.unobserve(entry.target)
+        }
+      })
+    },
+    { threshold: 0.14, rootMargin: '0px 0px -48px 0px' }
+  )
+
+  targets.forEach((el) => revealObserver?.observe(el))
+}
+
+onMounted(() => {
+  ensureDemoFonts()
+  authStore.checkAuth()
+  if (!appStore.publicSettingsLoaded) {
+    appStore.fetchPublicSettings()
+  }
+
+  prefersReducedMotion.value = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+  isTouchDevice.value = window.matchMedia?.('(hover: none) and (pointer: coarse)').matches ?? false
+  viewportHeight = Math.max(window.innerHeight, 1)
+  scrollY.value = window.scrollY || 0
+  smoothScroll.value = scrollY.value
+  navScrolled.value = scrollY.value > 36
+
+  window.addEventListener('pointermove', onPointerMove, { passive: true })
+  document.addEventListener('pointerleave', onPointerLeaveWindow)
+  window.addEventListener('scroll', onScroll, { passive: true })
+  window.addEventListener('resize', onResize, { passive: true })
+
+  if (!prefersReducedMotion.value) {
+    motionRaf = requestAnimationFrame(tickMotion)
+  }
+
+  setupScrollReveals()
+})
+
+onBeforeUnmount(() => {
+  if (motionRaf !== null) cancelAnimationFrame(motionRaf)
+  if (simTimer) clearInterval(simTimer)
+  revealObserver?.disconnect()
+  window.removeEventListener('pointermove', onPointerMove)
+  document.removeEventListener('pointerleave', onPointerLeaveWindow)
+  window.removeEventListener('scroll', onScroll)
+  window.removeEventListener('resize', onResize)
+})
+</script>
+
+<template>
+  <div ref="rootRef" class="demo-cinema relative min-h-screen w-full overflow-x-clip bg-[#060A0D] text-[#F1F5F4]">
+    <!-- ================================================================ -->
+    <!-- FLOATING MINIMAL GLASS HEADER                                    -->
+    <!-- ================================================================ -->
+    <header
+      class="fixed inset-x-0 top-0 z-50 w-full transition-all duration-500"
+      :class="
+        navScrolled
+          ? 'border-b border-white/10 bg-[#060A0D]/80 backdrop-blur-2xl'
+          : 'border-b border-transparent bg-gradient-to-b from-[#060A0D]/75 to-transparent'
+      "
+    >
+      <nav class="flex w-full items-center justify-between gap-4 px-5 py-4 sm:px-8 lg:px-14">
+        <!-- Brand -->
+        <router-link to="/home-demo" class="flex shrink-0 items-center gap-3 group">
+          <div class="flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl border border-white/15 bg-[#0C1419]/80 p-1.5 backdrop-blur-md transition-colors group-hover:border-teal-400/50">
+            <img :src="siteLogo || '/logo.svg'" alt="OmniAPI" class="h-full w-full object-contain" />
+          </div>
+          <div class="flex items-center gap-2.5">
+            <span class="text-base font-semibold tracking-tight text-[#F1F5F4]">{{ siteName }}</span>
+            <span class="hidden rounded-full border border-teal-400/30 bg-teal-500/10 px-2 py-0.5 font-mono text-[10px] tracking-wider uppercase text-teal-300 sm:inline-block">
+              3D Demo
+            </span>
+          </div>
+        </router-link>
+
+        <!-- Chapter Links (Desktop) -->
+        <div class="hidden items-center gap-7 text-xs font-medium tracking-wide text-[#93A3A8] lg:flex">
+          <a href="#routing" class="transition-colors hover:text-[#F1F5F4]">Định tuyến</a>
+          <a href="#cache" class="transition-colors hover:text-[#F1F5F4]">Cache</a>
+          <a href="#models" class="transition-colors hover:text-[#F1F5F4]">Mô hình</a>
+          <a href="#network" class="transition-colors hover:text-[#F1F5F4]">Mạng lưới</a>
+          <a href="#integrate" class="transition-colors hover:text-[#F1F5F4]">Tích hợp</a>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex shrink-0 items-center gap-2.5 sm:gap-3">
+          <router-link
+            to="/home"
+            class="hidden items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-3.5 py-1.5 text-xs font-medium text-[#CBD5E1] transition-all hover:border-white/30 hover:text-white sm:inline-flex"
+          >
+            <span>Bản gốc</span>
+          </router-link>
+          <router-link
+            v-if="showModelPlazaEntry"
+            to="/model-plaza"
+            class="hidden rounded-full px-3 py-1.5 text-xs font-medium text-[#93A3A8] transition-colors hover:text-white md:inline-block"
+          >
+            Bảng giá
+          </router-link>
+          <router-link
+            :to="isAuthenticated ? dashboardPath : '/login'"
+            class="inline-flex items-center gap-2 rounded-full bg-[#F1F5F4] px-4 py-2 text-xs font-semibold text-[#060A0D] transition-all duration-300 hover:bg-teal-300 hover:shadow-[0_0_24px_rgba(94,234,212,0.35)]"
+          >
+            <span>{{ isAuthenticated ? 'Dashboard' : 'Đăng nhập' }}</span>
+          </router-link>
+        </div>
+      </nav>
+    </header>
+
+    <!-- ================================================================ -->
+    <!-- CHAPTER 1: FULL-BLEED 100vh 3D HERO                              -->
+    <!-- ================================================================ -->
+    <section class="relative flex min-h-screen w-full flex-col justify-between overflow-hidden">
+      <!-- Edge-to-edge 3D studio prism artwork with damped pointer/scroll parallax -->
+      <div class="pointer-events-none absolute inset-0 overflow-hidden">
+        <img
+          src="/home-demo/hero-gateway-prism.jpg"
+          alt="Khối lăng kính quang học 3D OmniAPI Gateway"
+          class="h-full w-full object-cover object-[70%_50%] will-change-transform sm:object-center"
+          :style="heroImageStyle"
+        />
+        <!-- Three.js subtle orbital dust & precision optical rings -->
+        <OpticalHeroCanvas :pointer-x="pointerX" :pointer-y="pointerY" />
+        <!-- Seamless obsidian edge vignettes for crisp typography -->
+        <div
+          class="absolute inset-0"
+          style="background: linear-gradient(90deg, rgba(6,10,13,0.92) 0%, rgba(6,10,13,0.58) 38%, rgba(6,10,13,0.08) 72%, rgba(6,10,13,0.35) 100%)"
+        ></div>
+        <div
+          class="absolute inset-0"
+          style="background: linear-gradient(180deg, rgba(6,10,13,0.45) 0%, transparent 28%, transparent 72%, #060A0D 100%)"
+        ></div>
+      </div>
+
+      <!-- Spacer for fixed header -->
+      <div class="h-24 shrink-0"></div>
+
+      <!-- Hero Copy floating directly over dark left negative space -->
+      <div
+        class="relative z-10 w-full px-6 py-10 sm:px-10 lg:px-16 xl:px-24 will-change-transform"
+        :style="heroCopyStyle"
+      >
+        <div class="max-w-2xl">
+          <div class="hero-stagger hero-s1 mb-6 inline-flex items-center gap-2.5">
+            <span class="relative flex h-2 w-2">
+              <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-teal-400 opacity-70"></span>
+              <span class="relative inline-flex h-2 w-2 rounded-full bg-teal-400"></span>
+            </span>
+            <span class="font-mono text-[11px] tracking-[0.2em] uppercase text-teal-300/90">
+              Unified Optical AI Gateway · v0.2.33
+            </span>
+          </div>
+
+          <h1
+            class="hero-stagger hero-s2 text-[2.75rem] font-semibold leading-[1.06] tracking-[-0.035em] text-[#F1F5F4] sm:text-6xl lg:text-[4.75rem]"
+          >
+            Một cổng kết nối.<br />
+            <span class="text-[#93A3A8]">Mọi mô hình AI.</span>
+          </h1>
+
+          <p class="hero-stagger hero-s3 mt-6 max-w-lg text-base leading-[1.7] text-[#A8B7BC] sm:text-lg">
+            Hợp nhất Claude, OpenAI, Gemini, DeepSeek và Grok qua một endpoint duy nhất. Duy trì phiên ổn định, tự động chuyển mạch dự phòng và tối ưu sâu Prompt Cache.
+          </p>
+
+          <div class="hero-stagger hero-s4 mt-9 flex flex-wrap items-center gap-4">
+            <router-link
+              :to="isAuthenticated ? dashboardPath : '/register'"
+              class="group inline-flex items-center gap-2.5 rounded-full bg-teal-400 px-7 py-3.5 text-sm font-semibold text-[#041010] shadow-[0_12px_40px_-8px_rgba(20,184,166,0.55)] transition-all duration-300 hover:bg-teal-300 hover:shadow-[0_16px_48px_-6px_rgba(94,234,212,0.6)]"
+            >
+              <span>{{ isAuthenticated ? 'Mở Dashboard' : 'Khởi tạo API Key' }}</span>
+              <svg class="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+              </svg>
+            </router-link>
+
+            <a
+              href="#routing"
+              class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.03] px-6 py-3.5 text-sm font-medium text-[#E2EAEB] backdrop-blur-md transition-all duration-300 hover:border-white/35 hover:bg-white/[0.07]"
+            >
+              <span>Khám phá kiến trúc</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quiet bottom telemetry hairline & scroll cue -->
+      <div class="relative z-10 flex w-full flex-col gap-4 border-t border-white/10 bg-[#060A0D]/35 px-6 py-5 backdrop-blur-sm sm:flex-row sm:items-center sm:justify-between sm:px-10 lg:px-16 xl:px-24">
+        <div class="flex flex-wrap items-center gap-x-8 gap-y-2 font-mono text-xs text-[#93A3A8] tabular-nums">
+          <span><strong class="font-medium text-[#F1F5F4]">&lt; 30ms</strong> failover</span>
+          <span><strong class="font-medium text-[#F1F5F4]">99.99%</strong> SLA</span>
+          <span><strong class="font-medium text-[#F1F5F4]">50+</strong> mô hình</span>
+          <span><strong class="font-medium text-[#F1F5F4]">SSE &amp; WS</strong> streaming</span>
+        </div>
+
+        <a
+          href="#ecosystem"
+          class="inline-flex items-center gap-2 font-mono text-[11px] tracking-[0.18em] uppercase text-[#93A3A8] transition-colors hover:text-teal-300"
+        >
+          <span>Cuộn để xem</span>
+          <span class="scroll-cue-line inline-block h-px w-8 bg-teal-400/70"></span>
+        </a>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- FULL-BLEED INFINITE PROVIDER MARQUEE                             -->
+    <!-- ================================================================ -->
+    <section id="ecosystem" class="relative w-full overflow-hidden border-y border-white/10 bg-[#080E12] py-7">
+      <div class="pointer-events-none absolute inset-y-0 left-0 z-10 w-24 bg-gradient-to-r from-[#080E12] to-transparent sm:w-44"></div>
+      <div class="pointer-events-none absolute inset-y-0 right-0 z-10 w-24 bg-gradient-to-l from-[#080E12] to-transparent sm:w-44"></div>
+
+      <div class="marquee-track flex w-max items-center gap-12 sm:gap-16">
+        <template v-for="loop in 2" :key="`loop-${loop}`">
+          <div
+            v-for="item in ECOSYSTEM_LOGOS"
+            :key="`${loop}-${item.name}`"
+            class="flex shrink-0 items-center gap-3 opacity-60 transition-opacity duration-300 hover:opacity-100"
+          >
+            <img
+              :src="item.src"
+              :alt="item.name"
+              class="h-6 w-6 object-contain"
+              :class="{ 'brightness-0 invert': item.mono }"
+            />
+            <span class="text-sm font-medium tracking-wide text-[#CBD5E1]">{{ item.name }}</span>
+          </div>
+        </template>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- CHAPTER 2: FULL-BLEED OPTICAL ROUTING MATRIX (Bleed-Left Photo)  -->
+    <!-- ================================================================ -->
+    <section id="routing" class="relative flex min-h-[700px] w-full items-center overflow-hidden bg-[#060A0D] py-24 lg:min-h-[760px]">
+      <!-- Full-bleed edge-to-edge macro routing render -->
+      <div class="pointer-events-none absolute inset-0 overflow-hidden">
+        <img
+          src="/home-demo/chapter-routing-matrix.jpg"
+          alt="Hệ thống định tuyến quang học đa kênh OmniAPI"
+          class="h-full w-full object-cover object-left opacity-80 will-change-transform lg:opacity-95"
+          :style="routingParallaxStyle"
+          loading="lazy"
+        />
+        <div
+          class="absolute inset-0"
+          style="background: linear-gradient(90deg, rgba(6,10,13,0.12) 0%, rgba(6,10,13,0.52) 48%, rgba(6,10,13,0.92) 72%, rgba(6,10,13,0.96) 100%)"
+        ></div>
+        <div
+          class="absolute inset-0"
+          style="background: linear-gradient(180deg, #060A0D 0%, transparent 18%, transparent 82%, #060A0D 100%)"
+        ></div>
+      </div>
+
+      <div class="relative z-10 flex w-full justify-end px-6 sm:px-10 lg:px-16 xl:px-24">
+        <div class="w-full max-w-xl" data-reveal>
+          <p class="mb-4 font-mono text-[11px] tracking-[0.2em] uppercase text-teal-300/90">
+            Định tuyến thông minh
+          </p>
+          <h2 class="text-3xl font-semibold leading-[1.12] tracking-[-0.03em] text-[#F1F5F4] sm:text-5xl">
+            Nhiều luồng vào.<br />Một đường truyền sạch.
+          </h2>
+          <p class="mt-5 text-base leading-[1.7] text-[#A8B7BC]">
+            Hợp nhất nhiều tài khoản OAuth, API Key và endpoint đa vùng vào một pool duy nhất. Chuyển mạch tự động ngay khi gặp giới hạn tốc độ hoặc lỗi luồng trước token đầu tiên.
+          </p>
+
+          <!-- Interactive Route Switch Control -->
+          <div class="mt-9 rounded-2xl border border-white/10 bg-[#0C1419]/75 p-5 backdrop-blur-xl">
+            <div class="mb-5 flex rounded-full border border-white/10 bg-black/35 p-1">
+              <button
+                type="button"
+                class="flex-1 rounded-full py-2 text-xs font-medium transition-all duration-300"
+                :class="
+                  activeRouteMode === 'primary'
+                    ? 'bg-teal-400 text-[#041010] shadow-sm'
+                    : 'text-[#93A3A8] hover:text-white'
+                "
+                @click="activeRouteMode = 'primary'"
+              >
+                Kênh chính (Sticky)
+              </button>
+              <button
+                type="button"
+                class="flex-1 rounded-full py-2 text-xs font-medium transition-all duration-300"
+                :class="
+                  activeRouteMode === 'failover'
+                    ? 'bg-[#E2954B] text-[#140A02] shadow-sm'
+                    : 'text-[#93A3A8] hover:text-white'
+                "
+                @click="activeRouteMode = 'failover'"
+              >
+                Mô phỏng Failover
+              </button>
+            </div>
+
+            <div class="flex items-center justify-between border-b border-white/10 pb-3 font-mono text-xs">
+              <span class="flex items-center gap-2 text-[#F1F5F4]">
+                <span
+                  class="h-2 w-2 rounded-full transition-colors duration-300"
+                  :class="activeRouteMode === 'primary' ? 'bg-teal-400' : 'bg-[#E2954B]'"
+                ></span>
+                {{ routeTelemetry.label }}
+              </span>
+              <span
+                class="transition-colors duration-300"
+                :class="activeRouteMode === 'primary' ? 'text-teal-300' : 'text-[#F2BA83]'"
+              >
+                {{ routeTelemetry.status }}
+              </span>
+            </div>
+
+            <div class="mt-4 flex items-end justify-between gap-4">
+              <p class="max-w-xs text-xs leading-relaxed text-[#93A3A8]">
+                {{ routeTelemetry.note }}
+              </p>
+              <div class="shrink-0 text-right font-mono tabular-nums">
+                <div class="text-xl font-semibold text-[#F1F5F4]">{{ routeTelemetry.latency }}</div>
+                <div class="text-[10px] tracking-wider uppercase text-[#93A3A8]">{{ routeTelemetry.hitRate }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- CHAPTER 3: FULL-BLEED CACHE VAULT (Bleed-Right Glass Plates)     -->
+    <!-- ================================================================ -->
+    <section id="cache" class="relative flex min-h-[700px] w-full items-center overflow-hidden bg-[#060A0D] py-24 lg:min-h-[760px]">
+      <!-- Edge-to-edge 3D glass plates artwork anchored right -->
+      <div class="pointer-events-none absolute inset-0 overflow-hidden">
+        <img
+          src="/home-demo/chapter-cache-vault.jpg"
+          alt="Các lớp kính thạch anh mô phỏng bộ nhớ đệm Prompt Cache 3D"
+          class="h-full w-full object-cover object-right opacity-75 will-change-transform lg:opacity-95"
+          :style="cacheParallaxStyle"
+          loading="lazy"
+        />
+        <div
+          class="absolute inset-0"
+          style="background: linear-gradient(270deg, rgba(6,10,13,0.08) 0%, rgba(6,10,13,0.45) 45%, rgba(6,10,13,0.92) 74%, rgba(6,10,13,0.98) 100%)"
+        ></div>
+        <div
+          class="absolute inset-0"
+          style="background: linear-gradient(180deg, #060A0D 0%, transparent 18%, transparent 82%, #060A0D 100%)"
+        ></div>
+      </div>
+
+      <div class="relative z-10 w-full px-6 sm:px-10 lg:px-16 xl:px-24">
+        <div class="max-w-xl" data-reveal>
+          <p class="mb-4 font-mono text-[11px] tracking-[0.2em] uppercase text-teal-300/90">
+            Sticky Session &amp; Prompt Cache
+          </p>
+          <h2 class="text-3xl font-semibold leading-[1.12] tracking-[-0.03em] text-[#F1F5F4] sm:text-5xl">
+            Lưu giữ ngữ cảnh.<br />Cắt giảm tới 80% chi phí.
+          </h2>
+          <p class="mt-5 text-base leading-[1.7] text-[#A8B7BC]">
+            Các tầng ngữ cảnh lớn luôn được ghim đúng phiên, bảo toàn TTL bộ nhớ đệm 5m / 1h xuyên suốt cả Anthropic, Responses và Chat Completions mà không mất dữ liệu token.
+          </p>
+
+          <!-- Interactive Cache Savings Estimator -->
+          <div class="mt-9 rounded-2xl border border-white/10 bg-[#0C1419]/75 p-6 backdrop-blur-xl">
+            <div class="mb-4 flex items-center justify-between font-mono text-xs">
+              <span class="text-[#93A3A8]">Kích thước ngữ cảnh / request</span>
+              <span class="text-sm font-semibold text-teal-300 tabular-nums">{{ formattedContextLabel }} tokens</span>
+            </div>
+
+            <input
+              v-model.number="contextTokensK"
+              type="range"
+              min="100"
+              max="1000"
+              step="50"
+              aria-label="Chọn số lượng tokens ngữ cảnh"
+              class="demo-range w-full cursor-pointer"
+            />
+
+            <div class="mt-6 grid grid-cols-3 gap-4 border-t border-white/10 pt-5 font-mono tabular-nums">
+              <div>
+                <div class="text-[10px] uppercase tracking-wider text-[#93A3A8]">Không cache</div>
+                <div class="mt-1 text-lg text-[#93A3A8] line-through decoration-white/30">
+                  ${{ costWithoutCache.toFixed(0) }}
+                </div>
+              </div>
+              <div>
+                <div class="text-[10px] uppercase tracking-wider text-teal-300/90">Với OmniAPI</div>
+                <div class="mt-1 text-lg font-semibold text-[#F1F5F4]">
+                  ${{ costWithCache.toFixed(0) }}
+                </div>
+              </div>
+              <div class="text-right">
+                <div class="text-[10px] uppercase tracking-wider text-[#93A3A8]">Tiết kiệm</div>
+                <div class="mt-1 text-lg font-semibold text-teal-300">−{{ savingsPercent }}%</div>
+              </div>
+            </div>
+            <p class="mt-3 text-[11px] text-[#7F9096]">
+              * Ước tính minh họa cho 1.000 lượt gọi với tỷ lệ cache hit 80% trên mô hình 1M context.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- CHAPTER 4: INTERACTIVE 3D MODEL COVERFLOW GALLERY                -->
+    <!-- ================================================================ -->
+    <section id="models" class="relative w-full overflow-hidden bg-[#060A0D] py-24">
+      <div class="mx-auto max-w-3xl px-6 text-center" data-reveal>
+        <p class="mb-4 font-mono text-[11px] tracking-[0.2em] uppercase text-teal-300/90">
+          Hệ sinh thái mô hình
+        </p>
+        <h2 class="text-3xl font-semibold leading-[1.12] tracking-[-0.03em] text-[#F1F5F4] sm:text-5xl">
+          Lựa chọn chiều sâu theo từng tác vụ.
+        </h2>
+        <p class="mt-4 text-base leading-[1.7] text-[#93A3A8]">
+          Kéo ngang, bấm mũi tên hoặc nhấn phím điều hướng để xoay qua các mô hình flagship đang hỗ trợ sẵn.
+        </p>
+      </div>
+
+      <div class="mt-10" data-reveal>
+        <ModelCoverflowGlass
+          :show-model-plaza-entry="showModelPlazaEntry"
+          card-backdrop-url="/home-demo/silk-glass-wave.jpg"
+        />
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- CHAPTER 5: FULL-BLEED PANORAMIC GLOBAL NETWORK                   -->
+    <!-- ================================================================ -->
+    <section id="network" class="relative flex min-h-[640px] w-full flex-col justify-between overflow-hidden bg-[#060A0D] py-20 lg:min-h-[720px]">
+      <!-- Edge-to-edge planetary horizon -->
+      <div class="pointer-events-none absolute inset-0 overflow-hidden">
+        <img
+          src="/home-demo/chapter-global-network.jpg"
+          alt="Đường chân trời mạng lưới AI toàn cầu 3D"
+          class="h-full w-full object-cover object-center opacity-85 will-change-transform"
+          :style="globeParallaxStyle"
+          loading="lazy"
+        />
+        <div
+          class="absolute inset-0"
+          style="background: linear-gradient(180deg, #060A0D 0%, rgba(6,10,13,0.45) 28%, rgba(6,10,13,0.08) 55%, rgba(6,10,13,0.88) 100%)"
+        ></div>
+      </div>
+
+      <!-- Subtle glowing region beacons positioned across the horizon -->
+      <div class="pointer-events-none absolute inset-0 hidden md:block" aria-hidden="true">
+        <div
+          v-for="node in REGION_BEACONS"
+          :key="node.id"
+          class="absolute -translate-x-1/2 -translate-y-1/2"
+          :style="{ left: node.left, top: node.top }"
+        >
+          <span class="relative flex h-2.5 w-2.5">
+            <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-teal-300 opacity-60"></span>
+            <span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-teal-300 shadow-[0_0_16px_#5eead4]"></span>
+          </span>
+          <div class="mt-2 whitespace-nowrap rounded-full border border-white/15 bg-[#060A0D]/70 px-2.5 py-0.5 font-mono text-[10px] text-[#E2EAEB] backdrop-blur-md">
+            {{ node.name }} <span class="text-teal-300">{{ node.latency }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top Header Floating Openly Over Space -->
+      <div class="relative z-10 mx-auto max-w-3xl px-6 text-center" data-reveal>
+        <p class="mb-4 font-mono text-[11px] tracking-[0.2em] uppercase text-teal-300/90">
+          Mạng lưới đa vùng
+        </p>
+        <h2 class="text-3xl font-semibold leading-[1.12] tracking-[-0.03em] text-[#F1F5F4] sm:text-5xl">
+          Luôn chọn đường đi nhanh nhất.
+        </h2>
+        <p class="mt-4 text-base leading-[1.7] text-[#A8B7BC]">
+          Hỗ trợ triển khai đa vùng, streaming HTTP/SSE, WebSocket Responses và cô lập tài khoản tự động theo sức khỏe upstream.
+        </p>
+      </div>
+
+      <!-- Bottom open-air hairline specs -->
+      <div
+        class="relative z-10 mx-auto mt-auto grid w-full max-w-6xl grid-cols-2 gap-8 border-t border-white/15 px-6 pt-8 text-center sm:grid-cols-4 sm:px-10"
+        data-reveal
+      >
+        <div>
+          <div class="font-mono text-3xl font-semibold tracking-tight text-[#F1F5F4] tabular-nums">&lt; 30ms</div>
+          <div class="mt-1 text-xs text-[#93A3A8]">Chuyển mạch dự phòng</div>
+        </div>
+        <div>
+          <div class="font-mono text-3xl font-semibold tracking-tight text-[#F1F5F4] tabular-nums">99.99%</div>
+          <div class="mt-1 text-xs text-[#93A3A8]">Sẵn sàng vận hành</div>
+        </div>
+        <div>
+          <div class="font-mono text-3xl font-semibold tracking-tight text-[#F1F5F4] tabular-nums">50+</div>
+          <div class="mt-1 text-xs text-[#93A3A8]">Mô hình AI hàng đầu</div>
+        </div>
+        <div>
+          <div class="font-mono text-3xl font-semibold tracking-tight text-[#F1F5F4] tabular-nums">0-Log</div>
+          <div class="mt-1 text-xs text-[#93A3A8]">Bảo mật dữ liệu gốc</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- CHAPTER 6: FLOATING SMOKED-GLASS INTEGRATION STAGE               -->
+    <!-- ================================================================ -->
+    <section id="integrate" class="relative w-full overflow-hidden bg-[#060A0D] py-28">
+      <!-- Subtle blurred fluted-glass ambient image filling viewport width -->
+      <div class="pointer-events-none absolute inset-0 overflow-hidden">
+        <img
+          src="/home-demo/ecosystem-glass-macro.jpg"
+          alt=""
+          class="h-full w-full scale-110 object-cover opacity-30 blur-md"
+          loading="lazy"
+        />
+        <div
+          class="absolute inset-0"
+          style="background: linear-gradient(180deg, #060A0D 0%, rgba(6,10,13,0.5) 50%, #060A0D 100%)"
+        ></div>
+      </div>
+
+      <div class="relative z-10 mx-auto w-full max-w-5xl px-6 sm:px-10">
+        <div class="mb-12 flex flex-col items-start justify-between gap-6 md:flex-row md:items-end" data-reveal>
+          <div class="max-w-xl">
+            <p class="mb-3 font-mono text-[11px] tracking-[0.2em] uppercase text-teal-300/90">
+              Tích hợp tức thì
+            </p>
+            <h2 class="text-3xl font-semibold leading-[1.12] tracking-[-0.03em] text-[#F1F5F4] sm:text-5xl">
+              Thay đúng một dòng Base URL.
+            </h2>
+          </div>
+          <p class="max-w-sm text-sm leading-relaxed text-[#A8B7BC]">
+            Hoạt động trực tiếp với Claude Code, Cursor, Cline, OpenAI SDK và chuẩn REST/SSE hiện có của bạn.
+          </p>
+        </div>
+
+        <!-- Smoked glass console -->
+        <div
+          class="overflow-hidden rounded-[26px] border border-white/15 bg-[#0A1116]/85 shadow-[0_32px_90px_-24px_rgba(0,0,0,0.8)] backdrop-blur-2xl"
+          data-reveal
+        >
+          <!-- Header bar -->
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-5 py-3.5">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button
+                v-for="tab in codeTabs"
+                :key="tab.id"
+                type="button"
+                class="rounded-full px-3.5 py-1.5 text-xs font-medium transition-all"
+                :class="
+                  activeCodeTab === tab.id
+                    ? 'bg-white/15 text-[#F1F5F4]'
+                    : 'text-[#93A3A8] hover:text-white'
+                "
+                @click="activeCodeTab = tab.id"
+              >
+                {{ tab.label }}
+              </button>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                class="rounded-full border border-white/15 px-3.5 py-1.5 font-mono text-[11px] text-[#CBD5E1] transition-colors hover:border-teal-400/50 hover:text-teal-200"
+                @click="copyCodeSnippet"
+              >
+                {{ codeCopied ? 'Đã sao chép' : 'Copy' }}
+              </button>
+              <button
+                type="button"
+                :disabled="isSimulating"
+                class="rounded-full bg-teal-400 px-3.5 py-1.5 text-xs font-semibold text-[#041010] transition-colors hover:bg-teal-300 disabled:opacity-60"
+                @click="runStreamDemo"
+              >
+                {{ isSimulating ? 'Đang chạy…' : 'Chạy mô phỏng' }}
+              </button>
+            </div>
+          </div>
+
+          <!-- Code snippet -->
+          <pre class="overflow-x-auto p-6 font-mono text-[13px] leading-[1.75] text-[#D7E4E7] sm:p-8"><code>{{ currentCodeSnippet }}</code></pre>
+
+          <!-- Live Simulated Stream Output -->
+          <div v-if="simLines.length" class="border-t border-white/10 bg-[#05080B]/90 px-6 py-5 font-mono text-xs leading-7 sm:px-8">
+            <div
+              v-for="(line, i) in simLines"
+              :key="i"
+              class="sim-line"
+              :class="getSimLineClass(line)"
+            >
+              {{ line }}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- CHAPTER 7: FULL-BLEED OPTICAL PORTAL CLOSING CTA                 -->
+    <!-- ================================================================ -->
+    <section class="relative flex min-h-[620px] w-full items-center justify-center overflow-hidden bg-[#060A0D] py-28">
+      <!-- Symmetrical 3D optical aperture rings -->
+      <div class="pointer-events-none absolute inset-0 overflow-hidden">
+        <img
+          src="/home-demo/cta-optical-portal.jpg"
+          alt="Cổng quang học 3D OmniAPI"
+          class="h-full w-full object-cover object-center opacity-80"
+          loading="lazy"
+        />
+        <div
+          class="absolute inset-0"
+          style="background: radial-gradient(circle at center, rgba(6,10,13,0.45) 0%, rgba(6,10,13,0.82) 72%, #060A0D 100%)"
+        ></div>
+        <div
+          class="absolute inset-0"
+          style="background: linear-gradient(180deg, #060A0D 0%, transparent 25%, transparent 75%, #060A0D 100%)"
+        ></div>
+      </div>
+
+      <div class="relative z-10 mx-auto max-w-2xl px-6 text-center" data-reveal>
+        <p class="mb-4 font-mono text-[11px] tracking-[0.22em] uppercase text-teal-300/90">
+          Sẵn sàng triển khai
+        </p>
+        <h2 class="text-4xl font-semibold leading-[1.08] tracking-[-0.035em] text-[#F1F5F4] sm:text-6xl">
+          Bắt đầu với {{ siteName }}.
+        </h2>
+        <p class="mx-auto mt-5 max-w-lg text-base leading-[1.7] text-[#A8B7BC]">
+          Tạo API Key đầu tiên trong chưa đầy một phút và điều phối toàn bộ mô hình AI của bạn qua một kiến trúc duy nhất.
+        </p>
+
+        <div class="mt-9 flex flex-wrap items-center justify-center gap-4">
+          <router-link
+            :to="isAuthenticated ? dashboardPath : '/register'"
+            class="inline-flex items-center gap-2.5 rounded-full bg-teal-400 px-8 py-4 text-sm font-semibold text-[#041010] shadow-[0_14px_45px_-8px_rgba(20,184,166,0.55)] transition-all duration-300 hover:bg-teal-300"
+          >
+            <span>{{ isAuthenticated ? 'Vào Dashboard' : 'Tạo tài khoản ngay' }}</span>
+          </router-link>
+          <router-link
+            v-if="showModelPlazaEntry"
+            to="/model-plaza"
+            class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-[#060A0D]/55 px-7 py-4 text-sm font-medium text-[#E2EAEB] backdrop-blur-md transition-colors hover:border-white/40 hover:text-white"
+          >
+            <span>Khám phá Model Plaza</span>
+          </router-link>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- MINIMAL FULL-BLEED FOOTER                                        -->
+    <!-- ================================================================ -->
+    <footer class="w-full border-t border-white/10 bg-[#05080B] px-6 py-10 sm:px-10 lg:px-16 xl:px-24">
+      <div class="flex flex-col items-center justify-between gap-6 sm:flex-row">
+        <div class="flex items-center gap-3">
+          <img :src="siteLogo || '/logo.svg'" alt="OmniAPI" class="h-7 w-7 object-contain" />
+          <span class="text-sm font-semibold text-[#F1F5F4]">{{ siteName }}</span>
+          <span class="font-mono text-xs text-[#7F9096]">&copy; {{ currentYear }}</span>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-6 text-xs text-[#93A3A8]">
+          <router-link to="/home" class="transition-colors hover:text-teal-300">
+            So sánh với bản gốc (/home)
+          </router-link>
+          <a
+            v-if="docUrl"
+            :href="docUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="transition-colors hover:text-white"
+          >
+            Tài liệu API
+          </a>
+          <router-link :to="isAuthenticated ? dashboardPath : '/login'" class="transition-colors hover:text-white">
+            {{ isAuthenticated ? 'Dashboard' : 'Đăng nhập' }}
+          </router-link>
+        </div>
+      </div>
+    </footer>
+  </div>
+</template>
+
+<style scoped>
+.demo-cinema {
+  font-family: 'Be Vietnam Pro', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+.demo-cinema :deep(.font-mono) {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* Hero orchestrated entrance */
+.hero-stagger {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+  animation: heroEnter 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.hero-s1 { animation-delay: 0.08s; }
+.hero-s2 { animation-delay: 0.18s; }
+.hero-s3 { animation-delay: 0.3s; }
+.hero-s4 { animation-delay: 0.42s; }
+
+@keyframes heroEnter {
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Scroll reveal */
+[data-reveal] {
+  opacity: 0;
+  transform: translate3d(0, 28px, 0);
+  transition:
+    opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-reveal].is-revealed {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Infinite seamless logo marquee */
+.marquee-track {
+  animation: marqueeFlow 36s linear infinite;
+}
+
+.marquee-track:hover {
+  animation-play-state: paused;
+}
+
+@keyframes marqueeFlow {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
+}
+
+/* Subtle breathing cue */
+.scroll-cue-line {
+  transform-origin: left center;
+  animation: cuePulse 2.4s ease-in-out infinite;
+}
+
+@keyframes cuePulse {
+  0%, 100% { transform: scaleX(0.65); opacity: 0.45; }
+  50% { transform: scaleX(1.1); opacity: 1; }
+}
+
+/* Custom optical range slider */
+.demo-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 3px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, rgba(20, 184, 166, 0.65), rgba(255, 255, 255, 0.16));
+  outline: none;
+}
+
+.demo-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #5eead4;
+  border: 2px solid #060a0d;
+  box-shadow: 0 0 18px rgba(94, 234, 212, 0.65);
+  transition: transform 0.2s ease;
+}
+
+.demo-range::-webkit-slider-thumb:hover {
+  transform: scale(1.2);
+}
+
+.demo-range::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #5eead4;
+  border: 2px solid #060a0d;
+  box-shadow: 0 0 18px rgba(94, 234, 212, 0.65);
+}
+
+.sim-line {
+  animation: simFade 0.28s ease-out forwards;
+}
+
+@keyframes simFade {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-stagger,
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .marquee-track,
+  .scroll-cue-line {
+    animation: none !important;
+  }
+}
+</style>

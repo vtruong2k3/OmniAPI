@@ -40,6 +40,24 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/home-demo',
+    name: 'HomeDemo',
+    component: () => import('@/views/HomeDemoView.vue'),
+    meta: {
+      requiresAuth: false,
+      title: '3D Demo'
+    }
+  },
+  {
+    path: '/home-demo-2',
+    name: 'HomeDemo2',
+    component: () => import('@/views/HomeDemo2View.vue'),
+    meta: {
+      requiresAuth: false,
+      title: 'Atlas 3D Demo 2'
+    }
+  },
+  {
     path: '/login',
     name: 'Login',
     component: () => import('@/views/auth/AuthUnifiedView.vue'),
