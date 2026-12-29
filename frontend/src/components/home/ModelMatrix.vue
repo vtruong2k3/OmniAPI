@@ -39,7 +39,7 @@ const models: ModelItem[] = [
     description: 'Mô hình đột phá kết hợp suy luận tức thì và chế độ tư duy mở rộng (Thinking Mode) cho lập trình chuyên sâu.',
     context: '200K',
     latency: '~220ms',
-    logoUrl: '/models/claude.svg'
+    logoUrl: '/model-icons/claude.svg'
   },
   {
     id: 'claude-3-5-haiku',
@@ -51,7 +51,7 @@ const models: ModelItem[] = [
     description: 'Tốc độ phản hồi cực nhanh với chi phí thấp kỷ lục, thích hợp cho tự động sinh mã và phân tích dữ liệu nhanh.',
     context: '200K',
     latency: '~85ms',
-    logoUrl: '/models/claude.svg'
+    logoUrl: '/model-icons/claude.svg'
   },
   {
     id: 'o3-mini',
@@ -63,7 +63,7 @@ const models: ModelItem[] = [
     description: 'Dòng mô hình suy luận hiệu năng cao, tối ưu hóa cho các bài toán khoa học, giải thuật và phân tích logic phức tạp.',
     context: '128K',
     latency: '~310ms',
-    logoUrl: '/models/openai.svg'
+    logoUrl: '/model-icons/openai.svg'
   },
   {
     id: 'gemini-2-5-pro',
@@ -75,7 +75,7 @@ const models: ModelItem[] = [
     description: 'Cửa sổ ngữ cảnh khổng lồ 2 triệu tokens, xử lý trọn vẹn toàn bộ codebase lớn hoặc tài liệu video kéo dài hàng giờ.',
     context: '2M Tokens',
     latency: '~260ms',
-    logoUrl: '/models/gemini.svg'
+    logoUrl: '/model-icons/gemini.svg'
   },
   {
     id: 'grok-3',
@@ -87,7 +87,7 @@ const models: ModelItem[] = [
     description: 'Sức mạnh tính toán từ siêu cụm Colossus, tích hợp dữ liệu thời gian thực và khả năng phân tích hình ảnh/âm thanh sâu sắc.',
     context: '1M Tokens',
     latency: '~240ms',
-    logoUrl: '/models/grok.svg',
+    logoUrl: '/model-icons/grok.svg',
     isMonochrome: true
   },
   {
@@ -100,7 +100,7 @@ const models: ModelItem[] = [
     description: 'Mô hình lý luận mã nguồn mở mạnh mẽ nhất, hiển thị minh bạch toàn bộ chuỗi suy nghĩ nội tâm với chi phí tiết kiệm vượt trội.',
     context: '64K',
     latency: '~290ms',
-    logoUrl: '/models/deepseek.svg'
+    logoUrl: '/model-icons/deepseek.svg'
   }
 ]
 

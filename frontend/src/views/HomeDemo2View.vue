@@ -121,16 +121,16 @@ const globeParallaxStyle = computed(() => {
 
 // ==================== Provider Marquee ====================
 const ECOSYSTEM_LOGOS = [
-  { name: 'Claude', src: '/models/claude.svg', mono: false },
-  { name: 'OpenAI', src: '/models/openai.svg', mono: true },
-  { name: 'Gemini', src: '/models/gemini.svg', mono: false },
-  { name: 'DeepSeek', src: '/models/deepseek.svg', mono: false },
-  { name: 'Grok', src: '/models/grok.svg', mono: true },
-  { name: 'Qwen', src: '/models/qwen.svg', mono: false },
-  { name: 'Meta Llama', src: '/models/meta.svg', mono: false },
-  { name: 'Mistral', src: '/models/mistral.svg', mono: false },
-  { name: 'Perplexity', src: '/models/perplexity.svg', mono: true },
-  { name: 'Cohere', src: '/models/cohere.svg', mono: false },
+  { name: 'Claude', src: '/model-icons/claude.svg', mono: false },
+  { name: 'OpenAI', src: '/model-icons/openai.svg', mono: true },
+  { name: 'Gemini', src: '/model-icons/gemini.svg', mono: false },
+  { name: 'DeepSeek', src: '/model-icons/deepseek.svg', mono: false },
+  { name: 'Grok', src: '/model-icons/grok.svg', mono: true },
+  { name: 'Qwen', src: '/model-icons/qwen.svg', mono: false },
+  { name: 'Meta Llama', src: '/model-icons/meta.svg', mono: false },
+  { name: 'Mistral', src: '/model-icons/mistral.svg', mono: false },
+  { name: 'Perplexity', src: '/model-icons/perplexity.svg', mono: true },
+  { name: 'Cohere', src: '/model-icons/cohere.svg', mono: false },
 ]
 
 // ==================== Chapter 2: Interactive Route Switch ====================
@@ -142,7 +142,7 @@ const routingPools = computed(() => {
     {
       id: 'A-1',
       name: 'Anthropic OAuth',
-      icon: '/models/claude.svg',
+      icon: '/model-icons/claude.svg',
       mono: false,
       latency: isFailover ? '429' : '18 ms',
       load: isFailover ? 0 : 74,
@@ -153,7 +153,7 @@ const routingPools = computed(() => {
     {
       id: 'A-2',
       name: 'OpenAI API Pool',
-      icon: '/models/openai.svg',
+      icon: '/model-icons/openai.svg',
       mono: true,
       latency: '22 ms',
       load: isFailover ? 38 : 46,
@@ -164,7 +164,7 @@ const routingPools = computed(() => {
     {
       id: 'B-1',
       name: 'Dự phòng chéo vùng',
-      icon: '/models/gemini.svg',
+      icon: '/model-icons/gemini.svg',
       mono: false,
       latency: '27 ms',
       load: isFailover ? 82 : 14,
@@ -276,12 +276,12 @@ for chunk in stream:
 const selectedAtlasRoute = ref(-1)
 
 const ATLAS_ROUTES = [
-  { id: 4, name: 'OpenAI', city: 'San Francisco', color: '#63ffe4', icon: '/models/openai.svg', mono: true },
-  { id: 3, name: 'Anthropic', city: 'Dubai', color: '#ffd294', icon: '/models/claude.svg', mono: false },
-  { id: 2, name: 'Google', city: 'Sydney', color: '#45caff', icon: '/models/gemini.svg', mono: false },
-  { id: 0, name: 'DeepSeek', city: 'Bắc Kinh', color: '#6ce9ff', icon: '/models/deepseek.svg', mono: false },
-  { id: 1, name: 'Meta', city: 'Johannesburg', color: '#a092ff', icon: '/models/meta.svg', mono: false },
-  { id: 5, name: 'xAI', city: 'Paris', color: '#92b7ff', icon: '/models/grok.svg', mono: true },
+  { id: 4, name: 'OpenAI', city: 'San Francisco', color: '#63ffe4', icon: '/model-icons/openai.svg', mono: true },
+  { id: 3, name: 'Anthropic', city: 'Dubai', color: '#ffd294', icon: '/model-icons/claude.svg', mono: false },
+  { id: 2, name: 'Google', city: 'Sydney', color: '#45caff', icon: '/model-icons/gemini.svg', mono: false },
+  { id: 0, name: 'DeepSeek', city: 'Bắc Kinh', color: '#6ce9ff', icon: '/model-icons/deepseek.svg', mono: false },
+  { id: 1, name: 'Meta', city: 'Johannesburg', color: '#a092ff', icon: '/model-icons/meta.svg', mono: false },
+  { id: 5, name: 'xAI', city: 'Paris', color: '#92b7ff', icon: '/model-icons/grok.svg', mono: true },
 ] as const
 
 function selectAtlasRoute(id: number) {

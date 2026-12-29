@@ -38,7 +38,7 @@ const MODELS: ModelGlassCard[] = [
     auroraGradient:
       'radial-gradient(120% 90% at 88% 12%, rgba(245,185,113,0.42) 0%, rgba(245,185,113,0.08) 42%, transparent 72%), radial-gradient(90% 80% at 15% 88%, rgba(20,184,166,0.28) 0%, transparent 65%), linear-gradient(155deg, rgba(16,28,38,0.88) 0%, rgba(6,11,18,0.96) 100%)',
     glowRgba: 'rgba(245, 185, 113, 0.28)',
-    logoUrl: '/models/claude.svg',
+    logoUrl: '/model-icons/claude.svg',
     tagline: 'Tư duy mở rộng (Adaptive Thinking) & lập trình kiến trúc dài hạn với cache hit cao.',
     context: '1M',
     latency: '~190ms',
@@ -53,7 +53,7 @@ const MODELS: ModelGlassCard[] = [
     auroraGradient:
       'radial-gradient(115% 85% at 85% 15%, rgba(52,211,153,0.42) 0%, rgba(16,185,129,0.08) 44%, transparent 74%), radial-gradient(95% 80% at 12% 85%, rgba(56,189,248,0.26) 0%, transparent 65%), linear-gradient(155deg, rgba(10,30,36,0.88) 0%, rgba(5,10,16,0.96) 100%)',
     glowRgba: 'rgba(52, 211, 153, 0.28)',
-    logoUrl: '/models/openai.svg',
+    logoUrl: '/model-icons/openai.svg',
     tagline: 'Mô hình flagship hỗ trợ Codex, Responses WebSocket & Ultra Fast service tier.',
     context: '272K+',
     latency: '~165ms',
@@ -68,7 +68,7 @@ const MODELS: ModelGlassCard[] = [
     auroraGradient:
       'radial-gradient(120% 90% at 84% 12%, rgba(56,189,248,0.45) 0%, rgba(14,165,233,0.10) 44%, transparent 72%), radial-gradient(95% 85% at 15% 88%, rgba(45,212,191,0.32) 0%, transparent 64%), linear-gradient(155deg, rgba(10,24,42,0.88) 0%, rgba(5,9,17,0.96) 100%)',
     glowRgba: 'rgba(56, 189, 248, 0.3)',
-    logoUrl: '/models/gemini.svg',
+    logoUrl: '/model-icons/gemini.svg',
     tagline: 'Đa phương thức tự nhiên, hiểu hình ảnh/video và tích hợp Google Search gốc.',
     context: '2M',
     latency: '~210ms',
@@ -83,7 +83,7 @@ const MODELS: ModelGlassCard[] = [
     auroraGradient:
       'radial-gradient(120% 88% at 86% 14%, rgba(45,212,191,0.45) 0%, rgba(20,184,166,0.10) 45%, transparent 74%), radial-gradient(95% 80% at 14% 88%, rgba(56,189,248,0.28) 0%, transparent 66%), linear-gradient(155deg, rgba(8,28,36,0.88) 0%, rgba(5,9,17,0.96) 100%)',
     glowRgba: 'rgba(45, 212, 191, 0.3)',
-    logoUrl: '/models/deepseek.svg',
+    logoUrl: '/model-icons/deepseek.svg',
     tagline: 'Suy luận minh bạch chuỗi tư duy (CoT) với chi phí trên mỗi triệu token tối ưu.',
     context: '128K',
     latency: '~230ms',
@@ -98,7 +98,7 @@ const MODELS: ModelGlassCard[] = [
     auroraGradient:
       'radial-gradient(115% 85% at 84% 12%, rgba(226,232,240,0.34) 0%, rgba(148,163,184,0.08) 44%, transparent 74%), radial-gradient(95% 85% at 16% 88%, rgba(56,189,248,0.22) 0%, transparent 66%), linear-gradient(155deg, rgba(18,25,36,0.88) 0%, rgba(5,9,17,0.96) 100%)',
     glowRgba: 'rgba(203, 213, 225, 0.24)',
-    logoUrl: '/models/grok.svg',
+    logoUrl: '/model-icons/grok.svg',
     isMonochrome: true,
     tagline: 'Xử lý ngữ cảnh thời gian thực, hỗ trợ tạo ảnh/video & remote compaction.',
     context: '1M',
@@ -114,7 +114,7 @@ const MODELS: ModelGlassCard[] = [
     auroraGradient:
       'radial-gradient(115% 85% at 86% 16%, rgba(94,234,212,0.46) 0%, rgba(56,189,248,0.12) 45%, transparent 74%), radial-gradient(90% 80% at 14% 86%, rgba(245,185,113,0.18) 0%, transparent 65%), linear-gradient(155deg, rgba(9,26,34,0.88) 0%, rgba(5,9,17,0.96) 100%)',
     glowRgba: 'rgba(94, 234, 212, 0.3)',
-    logoUrl: '/models/gemini.svg',
+    logoUrl: '/model-icons/gemini.svg',
     tagline: 'Độ trễ cực thấp cho tác vụ gợi ý mã, phân loại và agent phản hồi tức thì.',
     context: '1M',
     latency: '~85ms',

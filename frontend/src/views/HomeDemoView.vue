@@ -132,16 +132,16 @@ const globeParallaxStyle = computed(() => {
 
 // ==================== Provider Marquee ====================
 const ECOSYSTEM_LOGOS = [
-  { name: 'Claude', src: '/models/claude.svg', mono: false },
-  { name: 'OpenAI', src: '/models/openai.svg', mono: true },
-  { name: 'Gemini', src: '/models/gemini.svg', mono: false },
-  { name: 'DeepSeek', src: '/models/deepseek.svg', mono: false },
-  { name: 'Grok', src: '/models/grok.svg', mono: true },
-  { name: 'Qwen', src: '/models/qwen.svg', mono: false },
-  { name: 'Meta Llama', src: '/models/meta.svg', mono: false },
-  { name: 'Mistral', src: '/models/mistral.svg', mono: false },
-  { name: 'Perplexity', src: '/models/perplexity.svg', mono: true },
-  { name: 'Cohere', src: '/models/cohere.svg', mono: false },
+  { name: 'Claude', src: '/model-icons/claude.svg', mono: false },
+  { name: 'OpenAI', src: '/model-icons/openai.svg', mono: true },
+  { name: 'Gemini', src: '/model-icons/gemini.svg', mono: false },
+  { name: 'DeepSeek', src: '/model-icons/deepseek.svg', mono: false },
+  { name: 'Grok', src: '/model-icons/grok.svg', mono: true },
+  { name: 'Qwen', src: '/model-icons/qwen.svg', mono: false },
+  { name: 'Meta Llama', src: '/model-icons/meta.svg', mono: false },
+  { name: 'Mistral', src: '/model-icons/mistral.svg', mono: false },
+  { name: 'Perplexity', src: '/model-icons/perplexity.svg', mono: true },
+  { name: 'Cohere', src: '/model-icons/cohere.svg', mono: false },
 ]
 
 // ==================== Chapter 2: Interactive Route Switch ====================
