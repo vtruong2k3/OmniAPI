@@ -2548,13 +2548,14 @@
               class="border-b border-gray-100 px-6 py-4 dark:border-dark-700"
             >
               <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
-                {{ localText("邮箱快捷登录", "Email OAuth Sign-in") }}
+                {{ localText("邮箱快捷登录", "Email OAuth Sign-in", "Đăng nhập nhanh bằng email OAuth") }}
               </h2>
               <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
                 {{
                   localText(
                     "开启 GitHub 或 Google 邮箱授权登录后，系统会读取已验证邮箱，存在则直接登录，不存在则自动注册。",
                     "After GitHub or Google email OAuth is enabled, the system reads a verified email, signs in matching users, and auto-registers missing users.",
+                    "Sau khi bật đăng nhập bằng OAuth email GitHub hoặc Google, hệ thống sẽ đọc email đã xác minh, đăng nhập trực tiếp nếu tài khoản đã tồn tại và tự động đăng ký nếu chưa có.",
                   )
                 }}
               </p>
@@ -2572,6 +2573,7 @@
                           localText(
                             "GitHub OAuth App 需要 read:user user:email 权限，回调地址填写下方后端地址。",
                             "GitHub OAuth App needs read:user user:email scopes. Use the backend callback URL below.",
+                            "GitHub OAuth App cần quyền read:user user:email. Hãy điền URL callback backend bên dưới.",
                           )
                         }}
                       </p>
@@ -2591,6 +2593,17 @@
                           class="font-medium text-primary-600 hover:underline dark:text-primary-400"
                         >OAuth Apps</a>
                         → New OAuth App；Homepage URL 填站点域名，Authorization callback URL 填下面的后端回调地址。
+                      </template>
+                      <template v-else-if="isViLocale">
+                        Hướng dẫn tạo: GitHub Settings → Developer settings →
+                        <a
+                          data-testid="github-oauth-apps-guide-link"
+                          href="https://github.com/settings/developers"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="font-medium text-primary-600 hover:underline dark:text-primary-400"
+                        >OAuth Apps</a>
+                        → New OAuth App. Điền tên miền trang web vào Homepage URL và URL callback backend bên dưới vào Authorization callback URL.
                       </template>
                       <template v-else>
                         Setup guide: GitHub Settings → Developer settings →
@@ -2623,7 +2636,7 @@
                           class="input font-mono text-sm"
                           :placeholder="
                             form.github_oauth_client_secret_configured
-                              ? localText('密钥已配置，留空以保留当前值。', 'Secret configured. Leave empty to keep the current value.')
+                              ? localText('密钥已配置，留空以保留当前值。', 'Secret configured. Leave empty to keep the current value.', 'Đã cấu hình khóa bí mật. Để trống để giữ nguyên giá trị hiện tại.')
                               : 'GitHub OAuth Client Secret'
                           "
                         />
@@ -2632,7 +2645,7 @@
 
                     <div>
                       <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                        {{ localText("后端回调地址", "Backend Callback URL") }}
+                        {{ localText("后端回调地址", "Backend Callback URL", "URL callback backend") }}
                       </label>
                       <input
                         v-model="form.github_oauth_redirect_url"
@@ -2646,7 +2659,7 @@
                           class="btn btn-secondary btn-sm w-fit"
                           @click="setAndCopyEmailOAuthRedirectUrl('github')"
                         >
-                          {{ localText("生成并复制", "Generate and copy") }}
+                          {{ localText("生成并复制", "Generate and copy", "Tạo và sao chép") }}
                         </button>
                         <code
                           v-if="githubOAuthRedirectUrlSuggestion"
@@ -2659,7 +2672,7 @@
 
                     <div>
                       <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                        {{ localText("前端回跳地址", "Frontend Callback URL") }}
+                        {{ localText("前端回跳地址", "Frontend Callback URL", "URL chuyển hướng frontend") }}
                       </label>
                       <input
                         v-model="form.github_oauth_frontend_redirect_url"
@@ -2682,6 +2695,7 @@
                           localText(
                             "Google OAuth 客户端需要 openid email profile 范围，并在凭据里登记后端回调地址。",
                             "Google OAuth client needs openid email profile scopes and the backend callback URL registered in credentials.",
+                            "Google OAuth Client cần các phạm vi (scope) openid email profile và phải đăng ký URL callback backend trong thông tin xác thực.",
                           )
                         }}
                       </p>
@@ -2695,6 +2709,7 @@
                         localText(
                           "开通引导：Google Cloud Console → APIs & Services → OAuth consent screen 完成同意屏幕；Credentials → Create Credentials → OAuth client ID，类型选择 Web application，并把下面地址加入 Authorized redirect URIs。",
                           "Setup guide: Google Cloud Console → APIs & Services → OAuth consent screen, then Credentials → Create Credentials → OAuth client ID, choose Web application, and add the URL below to Authorized redirect URIs.",
+                          "Hướng dẫn tạo: Vào Google Cloud Console → APIs & Services → OAuth consent screen để hoàn tất màn hình đồng ý; sau đó vào Credentials → Create Credentials → OAuth client ID, chọn loại Web application và thêm URL bên dưới vào Authorized redirect URIs.",
                         )
                       }}
                     </div>
@@ -2717,7 +2732,7 @@
                           class="input font-mono text-sm"
                           :placeholder="
                             form.google_oauth_client_secret_configured
-                              ? localText('密钥已配置，留空以保留当前值。', 'Secret configured. Leave empty to keep the current value.')
+                              ? localText('密钥已配置，留空以保留当前值。', 'Secret configured. Leave empty to keep the current value.', 'Đã cấu hình khóa bí mật. Để trống để giữ nguyên giá trị hiện tại.')
                               : 'Google OAuth Client Secret'
                           "
                         />
@@ -2726,7 +2741,7 @@
 
                     <div>
                       <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                        {{ localText("后端回调地址", "Backend Callback URL") }}
+                        {{ localText("后端回调地址", "Backend Callback URL", "URL callback backend") }}
                       </label>
                       <input
                         v-model="form.google_oauth_redirect_url"
@@ -2740,7 +2755,7 @@
                           class="btn btn-secondary btn-sm w-fit"
                           @click="setAndCopyEmailOAuthRedirectUrl('google')"
                         >
-                          {{ localText("生成并复制", "Generate and copy") }}
+                          {{ localText("生成并复制", "Generate and copy", "Tạo và sao chép") }}
                         </button>
                         <code
                           v-if="googleOAuthRedirectUrlSuggestion"
@@ -2753,7 +2768,7 @@
 
                     <div>
                       <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                        {{ localText("前端回跳地址", "Frontend Callback URL") }}
+                        {{ localText("前端回跳地址", "Frontend Callback URL", "URL chuyển hướng frontend") }}
                       </label>
                       <input
                         v-model="form.google_oauth_frontend_redirect_url"
@@ -2807,13 +2822,14 @@
                     <div class="flex items-start justify-between gap-4">
                       <div>
                         <h3 class="font-medium text-gray-900 dark:text-white">
-                          {{ localText("PC 应用", "PC App") }}
+                          {{ localText("PC 应用", "PC App", "Ứng dụng PC") }}
                         </h3>
                         <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
                           {{
                             localText(
                               "桌面浏览器通过微信开放平台扫码登录。可与公众号或移动应用同时存在。",
                               "Desktop browsers sign in through WeChat Open Platform QR login. This can coexist with Official Account or Mobile App.",
+                              "Trình duyệt máy tính đăng nhập bằng mã QR qua nền tảng mở WeChat. Có thể bật song song với Tài khoản chính thức hoặc Ứng dụng di động.",
                             )
                           }}
                         </p>
@@ -2832,7 +2848,7 @@
                         <label
                           class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
                         >
-                          {{ localText("PC AppID", "PC App ID") }}
+                          {{ localText("PC AppID", "PC App ID", "PC App ID") }}
                         </label>
                         <input
                           v-model="form.wechat_connect_open_app_id"
@@ -2843,6 +2859,7 @@
                             localText(
                               '微信开放平台 PC 应用 AppID',
                               'WeChat Open Platform PC App ID',
+                              'AppID ứng dụng PC trên nền tảng mở WeChat',
                             )
                           "
                         />
@@ -2851,7 +2868,7 @@
                         <label
                           class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
                         >
-                          {{ localText("PC AppSecret", "PC App Secret") }}
+                          {{ localText("PC AppSecret", "PC App Secret", "PC App Secret") }}
                         </label>
                         <input
                           v-model="form.wechat_connect_open_app_secret"
@@ -2863,10 +2880,12 @@
                               ? localText(
                                   '密钥已配置，留空以保留当前值。',
                                   'Secret configured. Leave empty to keep the current value.',
+                                  'Đã cấu hình khóa bí mật. Để trống để giữ nguyên giá trị hiện tại.',
                                 )
                               : localText(
                                   '微信开放平台 PC 应用 AppSecret',
                                   'WeChat Open Platform PC App Secret',
+                                  'AppSecret ứng dụng PC trên nền tảng mở WeChat',
                                 )
                           "
                         />
@@ -2880,13 +2899,14 @@
                     <div class="flex items-start justify-between gap-4">
                       <div>
                         <h3 class="font-medium text-gray-900 dark:text-white">
-                          {{ localText("公众号", "Official Account") }}
+                          {{ localText("公众号", "Official Account", "Tài khoản chính thức") }}
                         </h3>
                         <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
                           {{
                             localText(
                               "仅在微信内浏览器可用；非微信环境下会显示不可用。",
                               "Only available inside the WeChat browser. It is shown as unavailable outside WeChat.",
+                              "Chỉ khả dụng bên trong trình duyệt WeChat; sẽ hiển thị không khả dụng ở môi trường khác.",
                             )
                           }}
                         </p>
@@ -2905,7 +2925,7 @@
                         <label
                           class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
                         >
-                          {{ localText("公众号 AppID", "Official Account App ID") }}
+                          {{ localText("公众号 AppID", "Official Account App ID", "AppID tài khoản chính thức") }}
                         </label>
                         <input
                           v-model="form.wechat_connect_mp_app_id"
@@ -2916,6 +2936,7 @@
                             localText(
                               '公众号 AppID',
                               'Official Account App ID',
+                              'AppID tài khoản chính thức',
                             )
                           "
                         />
@@ -2928,6 +2949,7 @@
                             localText(
                               "公众号 AppSecret",
                               "Official Account App Secret",
+                              "AppSecret tài khoản chính thức",
                             )
                           }}
                         </label>
@@ -2941,10 +2963,12 @@
                               ? localText(
                                   '密钥已配置，留空以保留当前值。',
                                   'Secret configured. Leave empty to keep the current value.',
+                                  'Đã cấu hình khóa bí mật. Để trống để giữ nguyên giá trị hiện tại.',
                                 )
                               : localText(
                                   '公众号 AppSecret',
                                   'Official Account App Secret',
+                                  'AppSecret tài khoản chính thức',
                                 )
                           "
                         />
@@ -2958,13 +2982,14 @@
                     <div class="flex items-start justify-between gap-4">
                       <div>
                         <h3 class="font-medium text-gray-900 dark:text-white">
-                          {{ localText("移动应用", "Mobile App") }}
+                          {{ localText("移动应用", "Mobile App", "Ứng dụng di động") }}
                         </h3>
                         <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
                           {{
                             localText(
                               "原生移动端通过微信 SDK 唤起授权，网页端不会直接发起该流程。",
                               "Native mobile clients start authorization through the WeChat SDK. The web UI does not launch this flow directly.",
+                              "Ứng dụng di động gốc khởi tạo ủy quyền qua WeChat SDK. Giao diện web không trực tiếp kích hoạt luồng này.",
                             )
                           }}
                         </p>
@@ -2983,7 +3008,7 @@
                         <label
                           class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
                         >
-                          {{ localText("移动应用 AppID", "Mobile App ID") }}
+                          {{ localText("移动应用 AppID", "Mobile App ID", "AppID ứng dụng di động") }}
                         </label>
                         <input
                           v-model="form.wechat_connect_mobile_app_id"
@@ -2994,6 +3019,7 @@
                             localText(
                               '移动应用 AppID',
                               'Mobile App ID',
+                              'AppID ứng dụng di động',
                             )
                           "
                         />
@@ -3002,7 +3028,7 @@
                         <label
                           class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
                         >
-                          {{ localText("移动应用 AppSecret", "Mobile App Secret") }}
+                          {{ localText("移动应用 AppSecret", "Mobile App Secret", "AppSecret ứng dụng di động") }}
                         </label>
                         <input
                           v-model="form.wechat_connect_mobile_app_secret"
@@ -3014,10 +3040,12 @@
                               ? localText(
                                   '密钥已配置，留空以保留当前值。',
                                   'Secret configured. Leave empty to keep the current value.',
+                                  'Đã cấu hình khóa bí mật. Để trống để giữ nguyên giá trị hiện tại.',
                                 )
                               : localText(
                                   '移动应用 AppSecret',
                                   'Mobile App Secret',
+                                  'AppSecret ứng dụng di động',
                                 )
                           "
                         />
@@ -3038,6 +3066,7 @@
                     localText(
                       "如果同时启用 PC 应用和公众号/移动应用，这些应用需要挂在同一个微信开放平台主体下，否则 UnionID 无法稳定归并账号。",
                       "When PC App is enabled together with Official Account or Mobile App, they should belong to the same WeChat Open Platform account so UnionID can merge identities reliably.",
+                      "Nếu bật đồng thời Ứng dụng PC với Tài khoản chính thức hoặc Ứng dụng di động, các ứng dụng này cần thuộc cùng một tài khoản nền tảng mở WeChat; nếu không, UnionID không thể gộp danh tính ổn định.",
                     )
                   }}
                 </div>
@@ -3051,6 +3080,7 @@
                         localText(
                           "浏览器回调地址",
                           "Browser Redirect URL",
+                          "URL callback trình duyệt",
                         )
                       }}
                     </label>
@@ -3066,6 +3096,7 @@
                         localText(
                           "用于 PC 应用和公众号的网页回调。移动应用走原生 SDK 时不直接使用这个浏览器回调。",
                           "Used by PC App and Official Account browser callbacks. Native mobile SDK flows do not start from this browser callback directly.",
+                          "Dùng cho callback trên web của Ứng dụng PC và Tài khoản chính thức. Luồng SDK gốc trên di động không dùng trực tiếp URL callback trình duyệt này.",
                         )
                       }}
                     </p>
@@ -3292,7 +3323,7 @@
                         <input
                           v-model="form.dingtalk_connect_sync_display_name_attr_name"
                           type="text"
-                          :placeholder="localText('钉钉姓名', 'DingTalk Name')"
+                          :placeholder="localText('钉钉姓名', 'DingTalk Name', 'Tên DingTalk')"
                           class="input text-sm flex-1 max-w-xs"
                         />
                       </div>
@@ -3338,7 +3369,7 @@
                         <input
                           v-model="form.dingtalk_connect_sync_corp_email_attr_name"
                           type="text"
-                          :placeholder="localText('钉钉企业邮箱', 'DingTalk Corporate Email')"
+                          :placeholder="localText('钉钉企业邮箱', 'DingTalk Corporate Email', 'Email doanh nghiệp DingTalk')"
                           class="input text-sm flex-1 max-w-xs"
                         />
                       </div>
@@ -3384,7 +3415,7 @@
                         <input
                           v-model="form.dingtalk_connect_sync_dept_attr_name"
                           type="text"
-                          :placeholder="localText('钉钉部门', 'DingTalk Department')"
+                          :placeholder="localText('钉钉部门', 'DingTalk Department', 'Phòng ban DingTalk')"
                           class="input text-sm flex-1 max-w-xs"
                         />
                       </div>
@@ -6953,20 +6984,21 @@
 	              <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
 	                <div>
 	                  <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
-	                    {{ localText("登录条款确认", "Login agreement") }}
+	                    {{ localText("登录条款确认", "Login agreement", "Xác nhận điều khoản đăng nhập") }}
 	                  </h2>
 	                  <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
 	                    {{
 	                      localText(
 	                        "控制登录页是否要求用户先阅读并同意服务条款、隐私政策或其他 Markdown 文档。",
 	                        "Control whether the login page requires users to accept Markdown policy documents first.",
+	                        "Kiểm soát việc trang đăng nhập có yêu cầu người dùng đọc và đồng ý điều khoản dịch vụ, chính sách bảo mật hoặc tài liệu Markdown khác trước hay không.",
 	                      )
 	                    }}
 	                  </p>
 	                </div>
 	                <div class="flex items-center gap-3">
 	                  <span class="text-sm text-gray-600 dark:text-gray-300">
-	                    {{ form.login_agreement_enabled ? localText("已启用", "Enabled") : localText("未启用", "Disabled") }}
+	                    {{ form.login_agreement_enabled ? localText("已启用", "Enabled", "Đã bật") : localText("未启用", "Disabled", "Chưa bật") }}
 	                  </span>
 	                  <Toggle v-model="form.login_agreement_enabled" />
 	                </div>
@@ -6977,7 +7009,7 @@
 	              <div class="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_220px]">
 	                <div>
 	                  <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-	                    {{ localText("展示形式", "Display mode") }}
+	                    {{ localText("展示形式", "Display mode", "Hình thức hiển thị") }}
 	                  </label>
 	                  <div class="grid grid-cols-2 gap-2 rounded-lg bg-gray-100 p-1 dark:bg-dark-700">
                     <button
@@ -6991,7 +7023,7 @@
                       @click="form.login_agreement_mode = 'modal'"
                     >
                       <Icon name="shield" size="sm" />
-                      {{ localText("弹窗", "Modal") }}
+                      {{ localText("弹窗", "Modal", "Hộp thoại") }}
                     </button>
                     <button
                       type="button"
@@ -7004,21 +7036,21 @@
                       @click="form.login_agreement_mode = 'checkbox'"
                     >
                       <Icon name="checkCircle" size="sm" />
-                      {{ localText("复选框", "Checkbox") }}
+                      {{ localText("复选框", "Checkbox", "Ô đánh dấu") }}
                     </button>
                   </div>
                   <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
                     {{
                       form.login_agreement_mode === "checkbox"
-                        ? localText("复选框会显示在登录按钮下方，未勾选前所有登录入口禁用。", "The checkbox appears below the login button and gates all login actions.")
-                        : localText("弹窗会在登录页打开，用户拒绝后所有登录入口保持禁用。", "The modal opens on the login page and gates all login actions until accepted.")
+                        ? localText("复选框会显示在登录按钮下方，未勾选前所有登录入口禁用。", "The checkbox appears below the login button and gates all login actions.", "Ô đánh dấu hiển thị bên dưới nút đăng nhập và khóa mọi thao tác đăng nhập cho đến khi được tích.")
+                        : localText("弹窗会在登录页打开，用户拒绝后所有登录入口保持禁用。", "The modal opens on the login page and gates all login actions until accepted.", "Hộp thoại sẽ mở trên trang đăng nhập và khóa mọi thao tác đăng nhập cho đến khi người dùng đồng ý.")
                     }}
                   </p>
                 </div>
 
                 <div>
                   <label class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                    {{ localText("条款更新日期", "Updated date") }}
+                    {{ localText("条款更新日期", "Updated date", "Ngày cập nhật điều khoản") }}
                   </label>
                   <input
                     v-model="form.login_agreement_updated_at"
@@ -7026,7 +7058,7 @@
                     class="input"
                   />
                   <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
-                    {{ localText("日期或文档内容变化后，用户需要重新同意。", "Changing the date or content requires fresh consent.") }}
+                    {{ localText("日期或文档内容变化后，用户需要重新同意。", "Changing the date or content requires fresh consent.", "Khi thay đổi ngày cập nhật hoặc nội dung, người dùng sẽ cần đồng ý lại.") }}
                   </p>
                 </div>
               </div>
@@ -7035,13 +7067,14 @@
                 <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <h3 class="text-sm font-medium text-gray-900 dark:text-white">
-                      {{ localText("协议文档", "Agreement documents") }}
+                      {{ localText("协议文档", "Agreement documents", "Tài liệu thỏa thuận") }}
                     </h3>
                     <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
                       {{
                         localText(
                           "文档名称可自定义，内容按 Markdown 保存。可参考：服务条款、使用政策、支持的国家和地区、服务特定条款。",
                           "Document titles are customizable and content is saved as Markdown.",
+                          "Tên tài liệu có thể tùy chỉnh và nội dung được lưu dạng Markdown. Tham khảo: Điều khoản dịch vụ, Chính sách sử dụng, Quốc gia và khu vực hỗ trợ, Điều khoản riêng của dịch vụ.",
                         )
                       }}
                     </p>
@@ -7052,7 +7085,7 @@
                     @click="addLoginAgreementDocument"
                   >
                     <Icon name="plus" size="sm" />
-                    {{ localText("添加文档", "Add document") }}
+                    {{ localText("添加文档", "Add document", "Thêm tài liệu") }}
                   </button>
                 </div>
 
@@ -7080,7 +7113,7 @@
                         </span>
                         <div class="min-w-0">
                           <p class="truncate text-sm font-semibold text-gray-900 dark:text-white">
-                            {{ doc.title || localText("未命名文档", "Untitled document") }}
+                            {{ doc.title || localText("未命名文档", "Untitled document", "Tài liệu chưa đặt tên") }}
                           </p>
                           <p class="truncate text-xs text-gray-500 dark:text-gray-400">
                             {{ loginAgreementRoutePath(doc, index) }}
@@ -7103,18 +7136,18 @@
                     <div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
                       <div>
                         <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">
-                          {{ localText("文档名称", "Document title") }}
+                          {{ localText("文档名称", "Document title", "Tên tài liệu") }}
                         </label>
                         <input
                           v-model="doc.title"
                           type="text"
                           class="input text-sm"
-                          :placeholder="localText('例如：服务条款', 'Example: Terms of Service')"
+                          :placeholder="localText('例如：服务条款', 'Example: Terms of Service', 'Ví dụ: Điều khoản dịch vụ')"
                         />
                       </div>
                       <div>
                         <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">
-                          {{ localText("路由标识", "Route slug") }}
+                          {{ localText("路由标识", "Route slug", "Định danh đường dẫn") }}
                         </label>
                         <div class="flex overflow-hidden rounded-lg border border-gray-300 bg-white focus-within:border-primary-500 focus-within:ring-1 focus-within:ring-primary-500 dark:border-dark-600 dark:bg-dark-900">
                           <span class="inline-flex flex-shrink-0 items-center border-r border-gray-200 bg-gray-50 px-3 text-sm text-gray-500 dark:border-dark-700 dark:bg-dark-800 dark:text-dark-400">
@@ -7131,13 +7164,13 @@
                     </div>
                     <div class="mt-3">
                       <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">
-                        {{ localText("Markdown 内容", "Markdown content") }}
+                        {{ localText("Markdown 内容", "Markdown content", "Nội dung Markdown") }}
                       </label>
                         <textarea
                           v-model="doc.content_md"
                           rows="8"
                           class="input font-mono text-sm"
-                          :placeholder="localText('在这里填写正式 Markdown 内容。', 'Write the final Markdown content here.')"
+                          :placeholder="localText('在这里填写正式 Markdown 内容。', 'Write the final Markdown content here.', 'Nhập nội dung Markdown chính thức tại đây.')"
                         ></textarea>
                     </div>
                   </div>
@@ -9065,9 +9098,12 @@ const appStore = useAppStore();
 const settingsStepUp = useStepUp();
 const adminSettingsStore = useAdminSettingsStore();
 const isZhLocale = computed(() => locale.value.startsWith("zh"));
+const isViLocale = computed(() => locale.value.toLowerCase().startsWith("vi"));
 
-function localText(zh: string, en: string): string {
-  return isZhLocale.value ? zh : en;
+function localText(zh: string, en: string, vi?: string): string {
+  if (isZhLocale.value) return zh;
+  if (isViLocale.value && vi !== undefined) return vi;
+  return en;
 }
 
 const paymentGuideHref = computed(() =>
@@ -9282,22 +9318,22 @@ function defaultLoginAgreementDocuments(): LoginAgreementDocument[] {
   return [
     {
       id: "terms",
-      title: localText("服务条款", "Terms of Service"),
+      title: localText("服务条款", "Terms of Service", "Điều khoản dịch vụ"),
       content_md: "",
     },
     {
       id: "usage-policy",
-      title: localText("使用政策", "Usage Policy"),
+      title: localText("使用政策", "Usage Policy", "Chính sách sử dụng"),
       content_md: "",
     },
     {
       id: "supported-regions",
-      title: localText("支持的国家和地区", "Supported Countries and Regions"),
+      title: localText("支持的国家和地区", "Supported Countries and Regions", "Quốc gia và khu vực hỗ trợ"),
       content_md: "",
     },
     {
       id: "service-specific-terms",
-      title: localText("服务特定条款", "Service-Specific Terms"),
+      title: localText("服务特定条款", "Service-Specific Terms", "Điều khoản riêng của dịch vụ"),
       content_md: "",
     },
   ];
@@ -9909,9 +9945,9 @@ const form = reactive<SettingsForm>({
   dingtalk_connect_sync_corp_email_attr_key: "dingtalk_email",
   dingtalk_connect_sync_display_name_attr_key: "dingtalk_name",
   dingtalk_connect_sync_dept_attr_key: "dingtalk_department",
-  dingtalk_connect_sync_corp_email_attr_name: localText("钉钉企业邮箱", "DingTalk Corporate Email"),
-  dingtalk_connect_sync_display_name_attr_name: localText("钉钉姓名", "DingTalk Name"),
-  dingtalk_connect_sync_dept_attr_name: localText("钉钉部门", "DingTalk Department"),
+  dingtalk_connect_sync_corp_email_attr_name: localText("钉钉企业邮箱", "DingTalk Corporate Email", "Email doanh nghiệp DingTalk"),
+  dingtalk_connect_sync_display_name_attr_name: localText("钉钉姓名", "DingTalk Name", "Tên DingTalk"),
+  dingtalk_connect_sync_dept_attr_name: localText("钉钉部门", "DingTalk Department", "Phòng ban DingTalk"),
   wechat_connect_enabled: false,
   wechat_connect_app_id: "",
   wechat_connect_app_secret: "",
@@ -10265,6 +10301,7 @@ const authSourceDefaultsMeta = computed(() => [
     description: localText(
       "通过 GitHub 已验证邮箱首次注册或首次绑定时应用。",
       "Applied on first signup or first bind through a verified GitHub email.",
+      "Áp dụng khi đăng ký hoặc liên kết lần đầu bằng email GitHub đã xác minh.",
     ),
   },
   {
@@ -10273,6 +10310,7 @@ const authSourceDefaultsMeta = computed(() => [
     description: localText(
       "通过 Google 已验证邮箱首次注册或首次绑定时应用。",
       "Applied on first signup or first bind through a verified Google email.",
+      "Áp dụng khi đăng ký hoặc liên kết lần đầu bằng email Google đã xác minh.",
     ),
   },
   {
@@ -10281,6 +10319,7 @@ const authSourceDefaultsMeta = computed(() => [
     description: localText(
       "通过钉钉首次注册或首次绑定时应用。",
       "Applied on first signup or first bind through DingTalk.",
+      "Áp dụng khi đăng ký hoặc liên kết lần đầu qua DingTalk.",
     ),
   },
 ]);
@@ -10814,7 +10853,7 @@ async function setAndCopyEmailOAuthRedirectUrl(provider: EmailOAuthProvider) {
   }
   await copyToClipboard(
     url,
-    localText("回调地址已写入并复制。", "Callback URL set and copied."),
+    localText("回调地址已写入并复制。", "Callback URL set and copied.", "Đã điền và sao chép URL callback."),
   );
 }
 
@@ -11438,6 +11477,7 @@ async function saveSettings() {
         localText(
           "启用登录条款确认时，至少需要保留一份文档。",
           "At least one document is required when login agreement is enabled.",
+          "Khi bật xác nhận điều khoản đăng nhập, cần giữ lại ít nhất một tài liệu.",
         ),
       );
       return;
@@ -11450,6 +11490,7 @@ async function saveSettings() {
         localText(
           "登录条款文档名称不能为空。",
           "Login agreement document title cannot be empty.",
+          "Tên tài liệu điều khoản đăng nhập không được để trống.",
         ),
       );
       return;
@@ -11461,6 +11502,7 @@ async function saveSettings() {
         localText(
           `登录条款文档路由不能重复：/legal/${duplicateLoginAgreementDocumentId}`,
           `Login agreement document routes cannot be duplicated: /legal/${duplicateLoginAgreementDocumentId}`,
+          `Đường dẫn tài liệu điều khoản đăng nhập không được trùng lặp: /legal/${duplicateLoginAgreementDocumentId}`,
         ),
       );
       return;
@@ -11513,6 +11555,7 @@ async function saveSettings() {
         localText(
           "公众号和移动应用不能同时启用。",
           "Official Account and Mobile App cannot be enabled at the same time.",
+          "Không thể bật đồng thời Tài khoản chính thức và Ứng dụng di động.",
         ),
       );
       return;

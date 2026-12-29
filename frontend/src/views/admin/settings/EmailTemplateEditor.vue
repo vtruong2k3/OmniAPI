@@ -335,8 +335,11 @@ interface EventDisplayMeta {
   categoryLabel: string;
 }
 
-function localText(zh: string, en: string): string {
-  return locale.value.toLowerCase().startsWith("zh") ? zh : en;
+function localText(zh: string, en: string, vi?: string): string {
+  const lower = locale.value.toLowerCase();
+  if (lower.startsWith("zh")) return zh;
+  if (lower.startsWith("vi") && vi) return vi;
+  return en;
 }
 
 const eventDisplayMeta: Record<string, EventDisplayMeta> = {
@@ -465,6 +468,69 @@ const eventDisplayMetaEn: Record<string, EventDisplayMeta> = {
   },
 };
 
+const eventDisplayMetaVi: Record<string, EventDisplayMeta> = {
+  "auth.verify_code": {
+    label: "Mã xác minh email",
+    timing: "Gửi khi đăng ký, liên kết email, hoàn tất email OAuth hoặc xác minh email TOTP.",
+    categoryLabel: "Xác thực",
+  },
+  "auth.password_reset": {
+    label: "Đặt lại mật khẩu",
+    timing: "Gửi khi người dùng yêu cầu liên kết đặt lại mật khẩu.",
+    categoryLabel: "Xác thực",
+  },
+  "notification_email.verify_code": {
+    label: "Xác minh email thông báo",
+    timing: "Gửi khi người dùng thêm và xác minh email nhận thông báo bổ sung.",
+    categoryLabel: "Xác thực",
+  },
+  "subscription.purchase_success": {
+    label: "Kích hoạt gói thuê bao",
+    timing: "Gửi sau khi đơn hàng gói thuê bao được thanh toán và kích hoạt hoặc gia hạn.",
+    categoryLabel: "Gói thuê bao",
+  },
+  "subscription.expiry_reminder": {
+    label: "Nhắc hết hạn gói thuê bao",
+    timing: "Gửi tự động khi gói thuê bao còn 7, 3 hoặc 1 ngày. Có thể tắt trong cài đặt Email.",
+    categoryLabel: "Gói thuê bao",
+  },
+  "balance.low": {
+    label: "Cảnh báo số dư thấp",
+    timing: "Gửi khi số dư người dùng giảm xuống dưới ngưỡng cảnh báo hệ thống hoặc cá nhân.",
+    categoryLabel: "Thanh toán",
+  },
+  "balance.recharge_success": {
+    label: "Nạp tiền thành công",
+    timing: "Gửi sau khi giao dịch nạp số dư được thanh toán và cộng tiền.",
+    categoryLabel: "Thanh toán",
+  },
+  "account.quota_alert": {
+    label: "Cảnh báo hạn mức tài khoản",
+    timing: "Gửi đến email quản trị khi tài khoản upstream chạm ngưỡng cảnh báo hạn mức.",
+    categoryLabel: "Quản trị",
+  },
+  "content_moderation.violation_notice": {
+    label: "Cảnh báo kiểm soát rủi ro",
+    timing: "Gửi khi yêu cầu kích hoạt quy tắc kiểm duyệt nội dung nhưng tài khoản chưa bị khóa.",
+    categoryLabel: "Kiểm soát rủi ro",
+  },
+  "content_moderation.account_disabled": {
+    label: "Tài khoản bị khóa do rủi ro",
+    timing: "Gửi khi số lần vi phạm đạt ngưỡng và hệ thống tự động khóa tài khoản người dùng.",
+    categoryLabel: "Kiểm soát rủi ro",
+  },
+  "ops.alert": {
+    label: "Cảnh báo Ops",
+    timing: "Gửi đến người nhận vận hành khi quy tắc giám sát Ops kích hoạt cảnh báo.",
+    categoryLabel: "Vận hành",
+  },
+  "ops.scheduled_report": {
+    label: "Báo cáo Ops định kỳ",
+    timing: "Gửi khi báo cáo ngày, tuần, tóm tắt lỗi hoặc sức khỏe tài khoản đến giờ cấu hình. Mọi chỉ số đều sửa được trong mẫu.",
+    categoryLabel: "Vận hành",
+  },
+};
+
 function normalizeEventOption(option: EmailTemplateEventOption): EmailTemplateOption {
   if (typeof option === "string") {
     return { value: option };
@@ -474,10 +540,13 @@ function normalizeEventOption(option: EmailTemplateEventOption): EmailTemplateOp
 
 function eventMetaFor(option?: EmailTemplateOption | null) {
   if (!option) return null;
+  const lower = locale.value.toLowerCase();
   const displayMeta = (
-    locale.value.toLowerCase().startsWith("zh")
+    lower.startsWith("zh")
       ? eventDisplayMeta
-      : eventDisplayMetaEn
+      : lower.startsWith("vi")
+        ? eventDisplayMetaVi
+        : eventDisplayMetaEn
   )[option.value];
   const label = displayMeta?.label || option.label || option.value;
   const timing = displayMeta?.timing || option.description || "";
@@ -562,6 +631,9 @@ function formatLocale(locale: string): string {
   const lower = locale.toLowerCase();
   if (lower === "zh" || lower.startsWith("zh-")) {
     return t("admin.settings.emailTemplates.localeZh");
+  }
+  if (lower === "vi" || lower.startsWith("vi-")) {
+    return t("admin.settings.emailTemplates.localeVi");
   }
   if (lower === "en" || lower.startsWith("en-")) {
     return t("admin.settings.emailTemplates.localeEn");

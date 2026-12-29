@@ -15,7 +15,7 @@ export function monitorIntlLocale(): string {
     if (htmlLang) return htmlLang
   }
   if (typeof navigator !== 'undefined' && navigator.language) return navigator.language
-  return 'zh-CN'
+  return 'vi-VN'
 }
 
 export function formatMonitorNumber(value: number, compactAt = 10000, locale = monitorIntlLocale()): string {

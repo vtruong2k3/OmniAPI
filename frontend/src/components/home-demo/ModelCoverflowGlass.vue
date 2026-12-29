@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 
 interface ModelGlassCard {
   id: string
@@ -28,7 +31,7 @@ const props = withDefaults(
   }
 )
 
-const MODELS: ModelGlassCard[] = [
+const MODELS = computed<ModelGlassCard[]>(() => [
   {
     id: 'claude-opus-5-6',
     name: 'Claude Opus 5.6',
@@ -39,7 +42,7 @@ const MODELS: ModelGlassCard[] = [
       'radial-gradient(120% 90% at 88% 12%, rgba(245,185,113,0.42) 0%, rgba(245,185,113,0.08) 42%, transparent 72%), radial-gradient(90% 80% at 15% 88%, rgba(20,184,166,0.28) 0%, transparent 65%), linear-gradient(155deg, rgba(16,28,38,0.88) 0%, rgba(6,11,18,0.96) 100%)',
     glowRgba: 'rgba(245, 185, 113, 0.28)',
     logoUrl: '/model-icons/claude.svg',
-    tagline: 'Tư duy mở rộng (Adaptive Thinking) & lập trình kiến trúc dài hạn với cache hit cao.',
+    tagline: t('homeV2.coverflow.taglines.claude'),
     context: '1M',
     latency: '~190ms',
     highlight: 'Fast 2× & Prompt Cache',
@@ -54,7 +57,7 @@ const MODELS: ModelGlassCard[] = [
       'radial-gradient(115% 85% at 85% 15%, rgba(52,211,153,0.42) 0%, rgba(16,185,129,0.08) 44%, transparent 74%), radial-gradient(95% 80% at 12% 85%, rgba(56,189,248,0.26) 0%, transparent 65%), linear-gradient(155deg, rgba(10,30,36,0.88) 0%, rgba(5,10,16,0.96) 100%)',
     glowRgba: 'rgba(52, 211, 153, 0.28)',
     logoUrl: '/model-icons/openai.svg',
-    tagline: 'Mô hình flagship hỗ trợ Codex, Responses WebSocket & Ultra Fast service tier.',
+    tagline: t('homeV2.coverflow.taglines.gpt'),
     context: '272K+',
     latency: '~165ms',
     highlight: 'Codex & Ultra Fast',
@@ -69,7 +72,7 @@ const MODELS: ModelGlassCard[] = [
       'radial-gradient(120% 90% at 84% 12%, rgba(56,189,248,0.45) 0%, rgba(14,165,233,0.10) 44%, transparent 72%), radial-gradient(95% 85% at 15% 88%, rgba(45,212,191,0.32) 0%, transparent 64%), linear-gradient(155deg, rgba(10,24,42,0.88) 0%, rgba(5,9,17,0.96) 100%)',
     glowRgba: 'rgba(56, 189, 248, 0.3)',
     logoUrl: '/model-icons/gemini.svg',
-    tagline: 'Đa phương thức tự nhiên, hiểu hình ảnh/video và tích hợp Google Search gốc.',
+    tagline: t('homeV2.coverflow.taglines.geminiNeon'),
     context: '2M',
     latency: '~210ms',
     highlight: 'Native Multimodal',
@@ -84,7 +87,7 @@ const MODELS: ModelGlassCard[] = [
       'radial-gradient(120% 88% at 86% 14%, rgba(45,212,191,0.45) 0%, rgba(20,184,166,0.10) 45%, transparent 74%), radial-gradient(95% 80% at 14% 88%, rgba(56,189,248,0.28) 0%, transparent 66%), linear-gradient(155deg, rgba(8,28,36,0.88) 0%, rgba(5,9,17,0.96) 100%)',
     glowRgba: 'rgba(45, 212, 191, 0.3)',
     logoUrl: '/model-icons/deepseek.svg',
-    tagline: 'Suy luận minh bạch chuỗi tư duy (CoT) với chi phí trên mỗi triệu token tối ưu.',
+    tagline: t('homeV2.coverflow.taglines.deepseek'),
     context: '128K',
     latency: '~230ms',
     highlight: 'Open Reasoning',
@@ -100,7 +103,7 @@ const MODELS: ModelGlassCard[] = [
     glowRgba: 'rgba(203, 213, 225, 0.24)',
     logoUrl: '/model-icons/grok.svg',
     isMonochrome: true,
-    tagline: 'Xử lý ngữ cảnh thời gian thực, hỗ trợ tạo ảnh/video & remote compaction.',
+    tagline: t('homeV2.coverflow.taglines.grok'),
     context: '1M',
     latency: '~225ms',
     highlight: 'Realtime & Media',
@@ -115,21 +118,21 @@ const MODELS: ModelGlassCard[] = [
       'radial-gradient(115% 85% at 86% 16%, rgba(94,234,212,0.46) 0%, rgba(56,189,248,0.12) 45%, transparent 74%), radial-gradient(90% 80% at 14% 86%, rgba(245,185,113,0.18) 0%, transparent 65%), linear-gradient(155deg, rgba(9,26,34,0.88) 0%, rgba(5,9,17,0.96) 100%)',
     glowRgba: 'rgba(94, 234, 212, 0.3)',
     logoUrl: '/model-icons/gemini.svg',
-    tagline: 'Độ trễ cực thấp cho tác vụ gợi ý mã, phân loại và agent phản hồi tức thì.',
+    tagline: t('homeV2.coverflow.taglines.geminiLite'),
     context: '1M',
     latency: '~85ms',
     highlight: 'Sub-100ms Stream',
   },
-]
+])
 
-const CATEGORIES = [
-  { id: 'all', label: 'Tất cả' },
-  { id: 'reasoning', label: 'Suy luận' },
-  { id: 'multimodal', label: 'Đa phương thức' },
-  { id: 'fast', label: 'Tốc độ cao' },
-] as const
+const CATEGORIES = computed(() => [
+  { id: 'all' as const, label: t('homeV2.coverflow.categories.all') },
+  { id: 'reasoning' as const, label: t('homeV2.coverflow.categories.reasoning') },
+  { id: 'multimodal' as const, label: t('homeV2.coverflow.categories.multimodal') },
+  { id: 'fast' as const, label: t('homeV2.coverflow.categories.fast') },
+])
 
-type CategoryId = (typeof CATEGORIES)[number]['id']
+type CategoryId = 'all' | 'reasoning' | 'multimodal' | 'fast'
 
 const activeCategory = ref<CategoryId>('all')
 const activeIndex = ref(0)
@@ -137,8 +140,8 @@ const copiedId = ref<string | null>(null)
 const dragStartX = ref<number | null>(null)
 
 const filteredModels = computed(() => {
-  if (activeCategory.value === 'all') return MODELS
-  return MODELS.filter((m) => m.category === activeCategory.value)
+  if (activeCategory.value === 'all') return MODELS.value
+  return MODELS.value.filter((m) => m.category === activeCategory.value)
 })
 
 const currentModel = computed(() => {
@@ -231,7 +234,7 @@ function onKeydown(e: KeyboardEvent) {
     class="relative w-full overflow-hidden py-6 outline-none"
     tabindex="0"
     role="region"
-    aria-label="Danh mục mô hình 3D"
+    :aria-label="t('homeV2.coverflow.regionAria')"
     @keydown="onKeydown"
   >
     <!-- Ambient luminous aura smoothly shifting per selected model -->
@@ -336,7 +339,7 @@ function onKeydown(e: KeyboardEvent) {
           >
             <span class="truncate">{{ model.id }}</span>
             <span class="ml-2 shrink-0 text-[11px]" :class="copiedId === model.id ? 'text-teal-300' : 'text-[#94A3B8]'">
-              {{ copiedId === model.id ? 'Đã chép' : 'Copy' }}
+              {{ copiedId === model.id ? t('homeV2.coverflow.copied') : t('homeV2.coverflow.copy') }}
             </span>
           </button>
         </div>
@@ -347,7 +350,7 @@ function onKeydown(e: KeyboardEvent) {
     <div class="relative z-20 mt-6 flex flex-wrap items-center justify-center gap-4 px-6">
       <button
         type="button"
-        aria-label="Mô hình trước"
+        :aria-label="t('homeV2.coverflow.prevAria')"
         class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-white/[0.04] text-[#F1F5F9] backdrop-blur-md transition-all hover:border-teal-300/60 hover:bg-teal-400/15"
         @click="step(-1)"
       >
@@ -361,7 +364,7 @@ function onKeydown(e: KeyboardEvent) {
           v-for="(model, idx) in filteredModels"
           :key="`dot-${model.id}`"
           type="button"
-          :aria-label="`Chọn ${model.name}`"
+          :aria-label="t('homeV2.coverflow.selectAria', { name: model.name })"
           class="h-1.5 rounded-full transition-all duration-300"
           :class="idx === activeIndex ? 'w-8 bg-teal-300' : 'w-2 bg-white/25 hover:bg-white/45'"
           @click="selectCard(idx)"
@@ -370,7 +373,7 @@ function onKeydown(e: KeyboardEvent) {
 
       <button
         type="button"
-        aria-label="Mô hình tiếp theo"
+        :aria-label="t('homeV2.coverflow.nextAria')"
         class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-white/[0.04] text-[#F1F5F9] backdrop-blur-md transition-all hover:border-teal-300/60 hover:bg-teal-400/15"
         @click="step(1)"
       >
@@ -384,7 +387,7 @@ function onKeydown(e: KeyboardEvent) {
         to="/model-plaza"
         class="ml-2 inline-flex items-center gap-2 rounded-full border border-white/15 px-5 py-2.5 text-xs font-medium text-[#E2ECF4] transition-colors hover:border-teal-300/55 hover:text-white"
       >
-        <span>Xem toàn bộ bảng giá</span>
+        <span>{{ t('homeV2.coverflow.viewAllPricing') }}</span>
         <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 7l5 5m0 0l-5 5m5-5H6" />
         </svg>

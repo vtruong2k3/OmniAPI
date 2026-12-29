@@ -608,8 +608,8 @@ const statusInfo = computed(() => {
   }
 
   return {
-    label: data.planName || t('keyUsage.walletBalance'),
-    statusText: 'Active',
+    label: !data.planName || data.planName === '钱包余额' ? t('keyUsage.walletBalance') : data.planName,
+    statusText: t('common.active'),
     isActive: true,
   }
 })
@@ -737,7 +737,7 @@ const detailRows = computed<DetailRow[]>(() => {
       iconBg: 'bg-emerald-500/10', iconColor: 'text-emerald-500', iconSvg: ICON_CHECK,
       // 订阅功能关闭后这一行只会是「钱包余额」，标签改用不带「订阅」字样的「计费方式」。
       label: subscriptionFeatureEnabled.value ? t('keyUsage.subscriptionType') : t('keyUsage.billingType'),
-      value: data.planName || t('keyUsage.walletBalance'), valueClass: '',
+      value: !data.planName || data.planName === '钱包余额' ? t('keyUsage.walletBalance') : data.planName, valueClass: '',
     })
 
     if (data.subscription) {
@@ -851,7 +851,7 @@ function fmtNum(val: number | null | undefined): string {
 function formatDate(iso: string | null | undefined): string {
   if (!iso) return '-'
   const d = new Date(iso)
-  const loc = locale.value === 'zh' ? 'zh-CN' : 'en-US'
+  const loc = locale.value === 'zh' ? 'zh-CN' : locale.value === 'vi' ? 'vi-VN' : 'en-US'
   return d.toLocaleDateString(loc, { year: 'numeric', month: 'long', day: 'numeric' })
 }
 

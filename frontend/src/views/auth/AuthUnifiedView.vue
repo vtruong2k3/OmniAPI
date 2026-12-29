@@ -36,6 +36,7 @@
       </router-link>
 
       <div class="flex items-center gap-2">
+        <LocaleSwitcher />
         <!-- Site Brand Pill (Mobile only, on desktop it's in the sliding panel) -->
         <div class="inline-flex items-center gap-2 rounded-xl border border-slate-300/80 bg-slate-50/85 px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-sm backdrop-blur-md dark:border-dark-700/70 dark:bg-dark-900/60 dark:text-dark-200 sm:hidden">
           <img :src="siteLogo || '/logo.svg'" alt="Logo" class="h-4 w-4 object-contain" />
@@ -46,7 +47,7 @@
         <button
           type="button"
           class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-300/80 bg-slate-50/85 text-slate-600 shadow-sm backdrop-blur-md transition-all hover:bg-white hover:text-primary-700 dark:border-dark-700/80 dark:bg-dark-900/70 dark:text-dark-300 dark:hover:bg-dark-800 dark:hover:text-primary-400"
-          :title="isDark ? 'Chuyển sang chế độ sáng' : 'Chuyển sang chế độ tối'"
+          :title="isDark ? t('home.switchToLight') : t('home.switchToDark')"
           @click="toggleTheme"
         >
           <!-- Moon Icon (when in dark mode) -->
@@ -100,7 +101,7 @@
 
       <!-- Copyright Footer -->
       <div class="mt-8 text-center text-xs text-slate-500/90 dark:text-dark-500">
-        &copy; {{ currentYear }} {{ siteName }}. All rights reserved.
+        &copy; {{ currentYear }} {{ siteName }}. {{ t('home.footer.allRightsReserved') }}
       </div>
     </div>
   </div>
@@ -113,6 +114,7 @@ import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores'
 import { sanitizeUrl } from '@/utils/url'
 import AuthSlidingContainer from '@/components/auth/AuthSlidingContainer.vue'
+import LocaleSwitcher from '@/components/common/LocaleSwitcher.vue'
 import LoginView from '@/views/auth/LoginView.vue'
 import RegisterView from '@/views/auth/RegisterView.vue'
 

@@ -195,6 +195,8 @@ function documentIcon(index: number, title: string): 'document' | 'shield' | 'gl
   if (
     normalizedTitle.includes('policy') ||
     normalizedTitle.includes('privacy') ||
+    normalizedTitle.includes('chính sách') ||
+    normalizedTitle.includes('bảo mật') ||
     title.includes('政策') ||
     title.includes('隐私')
   ) {
@@ -203,6 +205,8 @@ function documentIcon(index: number, title: string): 'document' | 'shield' | 'gl
   if (
     normalizedTitle.includes('country') ||
     normalizedTitle.includes('region') ||
+    normalizedTitle.includes('quốc gia') ||
+    normalizedTitle.includes('khu vực') ||
     title.includes('国家') ||
     title.includes('地区')
   ) {

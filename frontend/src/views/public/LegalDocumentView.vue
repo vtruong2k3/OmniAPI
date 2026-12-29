@@ -160,13 +160,33 @@ const renderedHtml = computed(() => {
 
 const documentIcon = computed<LegalDocumentIcon>(() => {
   const title = currentDocument.value?.title || ''
-  if (title.includes('政策') || title.includes('隐私')) {
+  const lower = title.toLowerCase()
+  if (
+    title.includes('政策') ||
+    title.includes('隐私') ||
+    lower.includes('policy') ||
+    lower.includes('privacy') ||
+    lower.includes('chính sách') ||
+    lower.includes('bảo mật')
+  ) {
     return 'shield'
   }
-  if (title.includes('国家') || title.includes('地区')) {
+  if (
+    title.includes('国家') ||
+    title.includes('地区') ||
+    lower.includes('country') ||
+    lower.includes('region') ||
+    lower.includes('quốc gia') ||
+    lower.includes('khu vực')
+  ) {
     return 'globe'
   }
-  if (title.includes('特定')) {
+  if (
+    title.includes('特定') ||
+    lower.includes('specific') ||
+    lower.includes('riêng') ||
+    lower.includes('đặc thù')
+  ) {
     return 'cog'
   }
   return 'document'

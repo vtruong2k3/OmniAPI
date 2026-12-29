@@ -51,8 +51,11 @@ const route = useRoute()
 const { t, locale } = useI18n()
 const providerName = computed(() => t('auth.wechatProviderName'))
 
-function localizeWeChatHint(zh: string, en: string): string {
-  return locale.value.startsWith('zh') ? zh : en
+function localizeWeChatHint(zh: string, en: string, vi?: string): string {
+  const loc = locale.value.toLowerCase()
+  if (loc.startsWith('zh')) return zh
+  if (loc.startsWith('vi') && vi) return vi
+  return en
 }
 
 const resolvedStart = computed(() => resolveWeChatOAuthStart(appStore.cachedPublicSettings))
@@ -70,6 +73,7 @@ const disabledHint = computed(() => {
       return localizeWeChatHint(
         '当前仅配置微信移动应用登录，需要在原生 App 中通过微信 SDK 发起授权。',
         'This site only has WeChat mobile app login configured. Continue from the native app through the WeChat SDK.',
+        'Trang này chỉ cấu hình đăng nhập ứng dụng di động WeChat. Vui lòng tiếp tục trên ứng dụng gốc qua WeChat SDK.',
       )
     case 'not_configured':
       return t('auth.oauthFlow.wechatNotConfigured')

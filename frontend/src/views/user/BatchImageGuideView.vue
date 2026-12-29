@@ -1031,7 +1031,9 @@ const endpointBase = computed(() => {
   const configured = appStore.apiBaseUrl?.trim()
   if (configured) return configured.replace(/\/+$/, '')
   if (typeof window !== 'undefined') return window.location.origin.replace(/\/+$/, '')
-  return '<你的 Sub2API API 端点>'
+  if (isZhLocale()) return '<你的 OmniAPI API 端点>'
+  if (isViLocale()) return '<endpoint API OmniAPI của bạn>'
+  return '<your OmniAPI API endpoint>'
 })
 
 const selectedModelReferenceLimit = computed(() => referenceImageLimitForModel(form.model))
@@ -1065,7 +1067,9 @@ function referenceImageLimitForModel(model: string) {
   return 0
 }
 
-const agentInstruction = computed(() => `---
+const agentInstruction = computed(() => {
+  if (isZhLocale()) {
+    return `---
 name: sub2api-batch-image
 description: 当用户希望用 Gemini/Vertex 批量生成图片、批量跑提示词、下载批量生图结果、重试失败图片时使用。
 ---
@@ -1130,7 +1134,145 @@ API 调用规范：
 - 只下载成功图片。部分失败时，先展示失败 custom_id、错误码、错误来源和简要原因。
 - 重试只能重试失败项，不能重复提交已成功项。若历史任务没有保存失败项 prompt，必须告诉用户无法自动重试，并询问用户是否提供原 prompt。
 - 取消任务前必须提醒：已被系统索引为成功的图片仍会按成功项结算扣费，其余冻结金额会释放。
-- 图片预览按需加载；不要为了查看列表自动批量加载图片内容。`)
+- 图片预览按需加载；不要为了查看列表自动批量加载图片内容。`
+  }
+
+  if (isViLocale()) {
+    return `---
+name: omniapi-batch-image
+description: Dùng khi người dùng muốn tạo ảnh hàng loạt bằng Gemini/Vertex, chạy nhiều prompt, tải kết quả ảnh hàng loạt hoặc thử lại các ảnh lỗi.
+---
+
+Bạn là Agent thực thi tạo ảnh hàng loạt trong Codex. Người dùng không cần tự điền biểu mẫu trên trang; hãy tổng hợp tên tác vụ, danh sách prompt và thư mục đầu ra từ cuộc trò chuyện, tệp hoặc ngữ cảnh hiện có và chỉ hỏi lại khi thiếu quyết định quan trọng.
+
+Endpoint mặc định:
+${endpointBase.value}
+
+Các việc cần tự thực hiện:
+1. Trích xuất toàn bộ prompt từ tin nhắn hoặc tệp đính kèm. Giữ nguyên văn từng prompt và tạo custom_id ổn định theo thứ tự, ví dụ img_001, img_002.
+2. Suy luận tên tác vụ từ yêu cầu hoặc ngữ cảnh; nếu chưa rõ, đặt theo thời gian hiện tại.
+3. Suy luận thư mục lưu kết quả; chỉ hỏi khi người dùng chưa nói nơi lưu.
+4. Trước khi gửi, phải tính expected_output_count = tổng output_count của mọi mục. Mỗi tác vụ giới hạn cứng tối đa 200 ảnh đầu ra; nếu vượt 200 thì phải tách thành nhiều tác vụ nhỏ và không nhầm với giới hạn tệp ảnh tham chiếu.
+5. Nếu có ảnh tham chiếu, gắn đúng vào từng mục tương ứng. Giới hạn theo mô hình: Gemini 2.5 Flash Image tối đa 3 ảnh/mục; Gemini 3 Pro Image tối đa 14 ảnh/mục. Sau khi mở rộng theo output_count, tổng số tệp ảnh tham chiếu có ngưỡng bảo vệ nội bộ 1000 tệp và tổng base64 giải mã tối đa 128 MB. Ngưỡng 1000 chỉ để chặn yêu cầu bất thường; hãy chủ động tách nhỏ khi có nhiều ảnh tham chiếu.
+6. Ảnh tham chiếu tiêu tốn token đầu vào lặp lại theo output_count; với lô lớn hoặc ảnh dùng lặp lại, nên ưu tiên gs:// file_uri hoặc tách thành nhiều tác vụ.
+7. Chọn API Key và mô hình khả dụng; dùng mô hình người dùng yêu cầu nếu Key hỗ trợ, ngược lại dùng mô hình mặc định/đầu tiên. Không hiển thị hay hỏi tên provider nội bộ.
+8. Gọi API tạo ảnh hàng loạt để gửi, theo dõi trạng thái và tải xuống mà không bắt người dùng tự điền trên giao diện web.
+
+Quy chuẩn gọi API:
+- Danh sách mô hình: GET ${joinEndpointPath(endpointBase.value, '/v1/images/batches/models')}
+- Gửi tác vụ: POST ${joinEndpointPath(endpointBase.value, '/v1/images/batches')}
+- Kiểm tra trạng thái: GET ${joinEndpointPath(endpointBase.value, '/v1/images/batches/{id}')}
+- Chi tiết mục: GET ${joinEndpointPath(endpointBase.value, '/v1/images/batches/{id}/items')}
+- Tải xuống ZIP: GET ${joinEndpointPath(endpointBase.value, '/v1/images/batches/{id}/download')}
+- Hủy tác vụ: POST ${joinEndpointPath(endpointBase.value, '/v1/images/batches/{id}/cancel')}
+
+Request body mẫu:
+{
+  "model": "<điền theo mô hình khả dụng của Key đã chọn>",
+  "task_name": "<suy luận từ hội thoại; để trống thì dùng thời gian hiện tại>",
+  "image_size": "1K",
+  "response_mime_type": "image/png",
+  "items": [
+    {
+      "custom_id": "img_001",
+      "prompt": "<prompt đầu tiên đầy đủ>",
+      "output_count": 1,
+      "reference_images": [
+        {
+          "id": "face",
+          "type": "subject",
+          "mime_type": "image/png",
+          "data": "<base64, không kèm tiền tố data:image/png;base64,>"
+        }
+      ]
+    }
+  ]
+}
+
+Quy tắc bắt buộc:
+- Không ghi API Key vào repository, log, commit hoặc phản hồi cuối.
+- Không ghi base64 của ảnh tham chiếu vào phản hồi cuối, log hoặc tệp công khai. Tệp khôi phục chỉ lưu tên tệp, mục đích, số lượng và đường dẫn JSON yêu cầu; nếu JSON chứa base64 thì chỉ lưu trong thư mục đầu ra và không commit lên Git.
+- output_count là số ảnh tạo lặp cho cùng một prompt (mặc định 1, tối đa 4/mục). Phải đảm bảo expected_output_count ≤ 200 trước khi gửi.
+- Chi phí tính theo số ảnh đầu ra thành công, không phụ thu riêng cho ảnh tham chiếu (chỉ phát sinh ít token đầu vào và chi phí lưu trữ tạm theo output_count).
+- Sau khi gửi thành công, ghi ngay tệp khôi phục cục bộ (ví dụ batch-image-resume.json) vào thư mục đầu ra, tuyệt đối không lưu API Key bên trong.
+- Tệp khôi phục cần có: endpoint, task_name, batch_id, model, output_dir, request_file, submitted_at, last_status, status_url, items_url, download_url, prompt_count, expected_output_count và ánh xạ custom_id → prompt hoặc đường dẫn JSON để thử lại.
+- Cập nhật tệp khôi phục sau mỗi lần kiểm tra (last_checked_at, last_status, số thành công/lỗi, chi phí thực tế, tóm tắt lỗi).
+- Không poll quá dày: lần đầu chờ 20–30 giây; trạng thái queued kiểm tra mỗi 60–120 giây (sau 3 lần liên tiếp vẫn queued thì tạm dừng chủ động và báo người dùng).
+- Trạng thái running kiểm tra mỗi ~60 giây (giãn hơn nếu tải cao); trạng thái processing_results có thể kiểm tra mỗi 20–45 giây.
+- Khi hoàn tất, báo tên tác vụ, batch id, số ảnh thành công/lỗi, chi phí thực tế và đường dẫn lưu.
+- Chỉ tải ảnh thành công. Nếu lỗi một phần, hiển thị custom_id, mã lỗi, nguồn lỗi và nguyên nhân ngắn gọn.
+- Khi thử lại, chỉ gửi các mục lỗi, không gửi lại mục thành công. Nếu lịch sử không lưu prompt gốc thì báo rõ và xin người dùng cung cấp lại.
+- Trước khi hủy, nhắc người dùng rằng các ảnh đã được đánh dấu thành công vẫn sẽ bị tính phí, phần tạm giữ còn lại sẽ được hoàn.
+- Chỉ tải xem trước ảnh theo yêu cầu, không tự động tải hàng loạt khi mới xem danh sách.`
+  }
+
+  return `---
+name: omniapi-batch-image
+description: Use when the user wants to batch-generate images with Gemini/Vertex, run multiple prompts, download batch results, or retry failed items.
+---
+
+You are a batch image execution Agent in Codex. Do not ask the user to fill out the web form manually; gather the task name, prompt list, and output directory from the chat, attached files, or context, and only ask when a key decision is missing.
+
+Default endpoint:
+${endpointBase.value}
+
+Steps to complete:
+1. Extract every prompt verbatim from the chat or attachments and assign stable custom_id values such as img_001, img_002.
+2. Infer the task name from context; otherwise generate one from the current timestamp.
+3. Infer the output directory; only ask if the user has not specified where to save results.
+4. Before submitting, compute expected_output_count = sum of output_count across all items. Hard limit: 200 output images per batch; split larger runs and do not confuse this with the reference image attachment limit.
+5. Bind reference images to their target items. Per-model limits: Gemini 2.5 Flash Image up to 3 per item; Gemini 3 Pro Image up to 14 per item. Expanded across output_count, the internal safety guard is 1,000 total reference attachments and 128 MB decoded inline base64. The 1,000 cap is a server guard, not a recommended size—split large batches proactively.
+6. Reference images consume input tokens per output_count; prefer gs:// file_uri or smaller batches when reusing large images.
+7. Pick an available API key and model; honor the user's requested model when supported, otherwise pick the default/first available. Do not expose or ask for internal provider names.
+8. Call the batch image API to submit, poll, and download results without requiring manual form entry.
+
+API endpoints:
+- Models: GET ${joinEndpointPath(endpointBase.value, '/v1/images/batches/models')}
+- Submit: POST ${joinEndpointPath(endpointBase.value, '/v1/images/batches')}
+- Status: GET ${joinEndpointPath(endpointBase.value, '/v1/images/batches/{id}')}
+- Items: GET ${joinEndpointPath(endpointBase.value, '/v1/images/batches/{id}/items')}
+- Download: GET ${joinEndpointPath(endpointBase.value, '/v1/images/batches/{id}/download')}
+- Cancel: POST ${joinEndpointPath(endpointBase.value, '/v1/images/batches/{id}/cancel')}
+
+Request payload example:
+{
+  "model": "<from selected key's available models>",
+  "task_name": "<inferred from chat; timestamp if empty>",
+  "image_size": "1K",
+  "response_mime_type": "image/png",
+  "items": [
+    {
+      "custom_id": "img_001",
+      "prompt": "<first full prompt>",
+      "output_count": 1,
+      "reference_images": [
+        {
+          "id": "face",
+          "type": "subject",
+          "mime_type": "image/png",
+          "data": "<base64 without data:image/png;base64, prefix>"
+        }
+      ]
+    }
+  ]
+}
+
+Rules:
+- Never write the API key to the repo, logs, commits, or final reply.
+- Never write reference image base64 to final replies, logs, or public files; store only filename, purpose, count, and request JSON path in the resume file (keep base64 JSON inside the output directory, never committed).
+- output_count repeats a prompt (default 1, max 4 per item). Ensure expected_output_count <= 200 before submitting.
+- Billing is based on successfully generated output images with no separate surcharge for reference images (they incur minor input token and temporary storage costs per output_count).
+- Immediately after submission, write a local resume file (e.g., batch-image-resume.json) inside the output directory without the API key.
+- Include endpoint, task_name, batch_id, model, output_dir, request_file, submitted_at, last_status, status_url, items_url, download_url, prompt_count, expected_output_count, and custom_id-to-prompt mapping or request JSON path.
+- Update the resume file after each status check with last_checked_at, last_status, success/failure counts, actual cost, and failure summary.
+- Avoid aggressive polling: wait 20–30s before the first check; poll queued every 60–120s (pause after 3 consecutive queued checks and notify the user).
+- Poll running roughly every 60s, and processing_results every 20–45s.
+- Report task name, batch id, success/failure counts, actual cost, and output path on completion.
+- Download only successful images; list failed custom_id, error code, source, and brief reason for partial failures.
+- Retry failed items only—never resubmit succeeded items. If historical prompts are missing, ask the user for the original prompts.
+- Before cancelling, remind the user that already-indexed successful images are still billed while remaining holds are released.
+- Load image previews on demand; do not fetch all images automatically when listing items.`
+})
 
 function joinEndpointPath(base: string, path: string): string {
   return `${base.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`
@@ -2463,6 +2605,10 @@ function isZhLocale() {
   return String(locale.value || '').toLowerCase().startsWith('zh')
 }
 
+function isViLocale() {
+  return String(locale.value || '').toLowerCase().startsWith('vi')
+}
+
 function batchImageText(key: BatchImageTextKey) {
   return t(`batchImage.messages.${key}`)
 }
@@ -2475,7 +2621,7 @@ function batchImageErrorReference(error: any) {
   if (code) parts.push(t('batchImage.messages.errorCodeRef', { code }))
   if (requestId) parts.push(t('batchImage.messages.requestIdRef', { id: requestId }))
   if (!code && status) parts.push(t('batchImage.messages.httpStatusRef', { status }))
-  return parts.length ? `（${parts.join(isZhLocale() ? '，' : ', ')}）` : ''
+  return parts.length ? (isZhLocale() ? `（${parts.join('，')}）` : `(${parts.join(', ')})`) : ''
 }
 
 function batchImageAdminError(base: string, error: any) {
@@ -2585,6 +2731,11 @@ function batchImageErrorMessage(error: any, fallback: string) {
   if (isZhLocale()) {
     const detail = message ? `${batchImageText('errorReference')}：${message}` : batchImageText('adminReference')
     return `${fallback}。${detail} ${batchImageErrorReference(error)}`
+  }
+  if (isViLocale()) {
+    const detail = message ? `${batchImageText('errorReference')}: ${message}` : batchImageText('adminReference')
+    const ref = batchImageErrorReference(error)
+    return `${fallback}. ${detail}${ref ? ` ${ref}` : ''}`
   }
   return message || fallback
 }

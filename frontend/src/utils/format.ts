@@ -40,11 +40,12 @@ export function formatNumber(num: number | null | undefined): string {
   if (num === null || num === undefined) return '0'
 
   const locale = getLocale()
+  const numberLocale = locale === 'vi' ? 'en-US' : locale
   const absNum = Math.abs(num)
 
   // Use Intl.NumberFormat for compact notation if supported and needed
-  // Note: Compact notation in 'zh' uses '万/亿', which is appropriate for Chinese
-  const formatter = new Intl.NumberFormat(locale, {
+  // Note: Compact notation in 'zh' uses '万/亿', while 'vi' keeps 'K/M/B' for technical clarity
+  const formatter = new Intl.NumberFormat(numberLocale, {
     notation: absNum >= 10000 ? 'compact' : 'standard',
     maximumFractionDigits: 1
   })
@@ -62,11 +63,12 @@ export function formatCurrency(amount: number | null | undefined, currency: stri
   if (amount === null || amount === undefined) return '$0.00'
 
   const locale = getLocale()
+  const numberLocale = locale === 'vi' ? 'en-US' : locale
 
   // For very small amounts, show more decimals
   const fractionDigits = amount > 0 && amount < 0.01 ? 6 : 2
 
-  return new Intl.NumberFormat(locale, {
+  return new Intl.NumberFormat(numberLocale, {
     style: 'currency',
     currency: currency,
     minimumFractionDigits: fractionDigits,

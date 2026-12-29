@@ -173,7 +173,7 @@ const routingPools = computed(() => {
       mono: false,
       latency: isFailover ? '429' : '18 ms',
       load: isFailover ? 0 : 74,
-      status: isFailover ? 'Tạm cô lập' : 'Đang nhận',
+      status: isFailover ? t('homeV2.routing.statusIsolated') : t('homeV2.routing.statusActive'),
       tone: isFailover ? 'muted' : 'active',
       targetMode: 'primary' as const,
     },
@@ -184,18 +184,18 @@ const routingPools = computed(() => {
       mono: true,
       latency: '22 ms',
       load: isFailover ? 38 : 46,
-      status: 'Sẵn sàng',
+      status: t('homeV2.routing.statusReady'),
       tone: 'idle',
       targetMode: 'primary' as const,
     },
     {
       id: 'B-1',
-      name: 'Dự phòng chéo vùng',
+      name: t('homeV2.routing.crossRegionBackup'),
       icon: '/model-icons/gemini.svg',
       mono: false,
       latency: '27 ms',
       load: isFailover ? 82 : 14,
-      status: isFailover ? 'Đang gánh luồng' : 'Chờ kích hoạt',
+      status: isFailover ? t('homeV2.routing.statusHandling') : t('homeV2.routing.statusStandby'),
       tone: isFailover ? 'failover' : 'idle',
       targetMode: 'failover' as const,
     },
@@ -204,8 +204,8 @@ const routingPools = computed(() => {
 
 const routingOutcome = computed(() =>
   activeRouteMode.value === 'primary'
-    ? '200 OK · Sticky session & Prompt Cache giữ nguyên trên A-1'
-    : '200 OK · Chuyển mạch sang B-1 trong 27 ms · Không gián đoạn'
+    ? t('homeV2.routing.outcomePrimary')
+    : t('homeV2.routing.outcomeFailover')
 )
 
 // ==================== Chapter 3: Interactive Cache Savings Slider ====================
@@ -252,7 +252,7 @@ const codeTabs = computed(() => [
     code: `export ANTHROPIC_BASE_URL="${apiBaseUrl.value}/v1"
 export ANTHROPIC_AUTH_TOKEN="sk-omniapi-your-key"
 
-claude -p "Tối ưu pipeline định tuyến streaming SSE"`,
+claude -p "${t('homeV2.integrate.claudePrompt')}"`,
   },
   {
     id: 'python',
@@ -266,7 +266,7 @@ client = OpenAI(
 
 stream = client.chat.completions.create(
     model="gpt-6.3-astra",
-    messages=[{"role": "user", "content": "Xin chào OmniAPI!"}],
+    messages=[{"role": "user", "content": "${t('homeV2.integrate.pythonGreeting')}"}],
     stream=True
 )
 for chunk in stream:
@@ -302,14 +302,14 @@ for chunk in stream:
 // ==================== Atlas Live Route Switcher (synced with 3D globe) ====================
 const selectedAtlasRoute = ref(-1)
 
-const ATLAS_ROUTES = [
+const ATLAS_ROUTES = computed(() => [
   { id: 4, name: 'OpenAI', city: 'San Francisco', color: '#63ffe4', icon: '/model-icons/openai.svg', mono: true },
   { id: 3, name: 'Anthropic', city: 'Dubai', color: '#ffd294', icon: '/model-icons/claude.svg', mono: false },
   { id: 2, name: 'Google', city: 'Sydney', color: '#45caff', icon: '/model-icons/gemini.svg', mono: false },
-  { id: 0, name: 'DeepSeek', city: 'Bắc Kinh', color: '#6ce9ff', icon: '/model-icons/deepseek.svg', mono: false },
+  { id: 0, name: 'DeepSeek', city: t('homeV2.atlas.cities.beijing'), color: '#6ce9ff', icon: '/model-icons/deepseek.svg', mono: false },
   { id: 1, name: 'Meta', city: 'Johannesburg', color: '#a092ff', icon: '/model-icons/meta.svg', mono: false },
   { id: 5, name: 'xAI', city: 'Paris', color: '#92b7ff', icon: '/model-icons/grok.svg', mono: true },
-] as const
+])
 
 function selectAtlasRoute(id: number) {
   selectedAtlasRoute.value = selectedAtlasRoute.value === id && id !== -1 ? -1 : id
@@ -413,11 +413,11 @@ function runStreamDemo() {
 
   const frames = [
     `→ POST ${apiBaseUrl.value}/v1/messages  [model: claude-opus-5-6]`,
-    `· AUTH   key sk-omniapi… hợp lệ  |  sticky-session: locked`,
-    `· ROUTE  Pool A (#02) · TTFT 19ms · cache_read_ratio: 0.82`,
-    `  200 OK — streaming SSE tokens…`,
-    `  "Chào bạn — OmniAPI đã kết nối thành công qua luồng quang học ổn định."`,
-    `✓ DONE   142 tokens · 82% prompt cache hit · failover sẵn sàng`,
+    t('homeV2.integrate.simAuth'),
+    t('homeV2.integrate.simRoute'),
+    t('homeV2.integrate.simStreaming'),
+    t('homeV2.integrate.simReply'),
+    t('homeV2.integrate.simDone'),
   ]
 
   let i = 0
@@ -629,27 +629,28 @@ onBeforeUnmount(() => {
 
         <!-- Chapter Links (Desktop) -->
         <div class="hidden items-center gap-7 text-xs font-medium tracking-wide text-[#93A3A8] lg:flex">
-          <a href="#routing" class="transition-colors hover:text-[#F1F5F4]">Định tuyến</a>
-          <a href="#cache" class="transition-colors hover:text-[#F1F5F4]">Cache</a>
-          <a href="#models" class="transition-colors hover:text-[#F1F5F4]">Mô hình</a>
-          <a href="#network" class="transition-colors hover:text-[#F1F5F4]">Mạng lưới</a>
-          <a href="#integrate" class="transition-colors hover:text-[#F1F5F4]">Tích hợp</a>
+          <a href="#routing" class="transition-colors hover:text-[#F1F5F4]">{{ t('homeV2.nav.routing') }}</a>
+          <a href="#cache" class="transition-colors hover:text-[#F1F5F4]">{{ t('homeV2.nav.cache') }}</a>
+          <a href="#models" class="transition-colors hover:text-[#F1F5F4]">{{ t('homeV2.nav.models') }}</a>
+          <a href="#network" class="transition-colors hover:text-[#F1F5F4]">{{ t('homeV2.nav.network') }}</a>
+          <a href="#integrate" class="transition-colors hover:text-[#F1F5F4]">{{ t('homeV2.nav.integrate') }}</a>
         </div>
 
         <!-- Actions -->
         <div class="flex shrink-0 items-center gap-2.5 sm:gap-3">
+          <LocaleSwitcher />
           <router-link
             v-if="showModelPlazaEntry"
             to="/model-plaza"
             class="hidden rounded-full px-3 py-1.5 text-xs font-medium text-[#93A3A8] transition-colors hover:text-white md:inline-block"
           >
-            Bảng giá
+            {{ t('homeV2.nav.pricing') }}
           </router-link>
           <router-link
             :to="isAuthenticated ? dashboardPath : '/login'"
             class="inline-flex items-center gap-2 rounded-lg bg-[#EEF4FC] px-4 py-2 text-xs font-medium text-[#030816] transition-colors duration-200 hover:bg-primary-300"
           >
-            <span>{{ isAuthenticated ? 'Dashboard' : 'Đăng nhập' }}</span>
+            <span>{{ isAuthenticated ? t('homeV2.nav.dashboard') : t('homeV2.nav.login') }}</span>
           </router-link>
         </div>
       </nav>
@@ -685,11 +686,11 @@ onBeforeUnmount(() => {
           <h1
             class="text-[clamp(2.35rem,3.9vw,3.6rem)] font-semibold leading-[1.09] tracking-[-0.035em] text-[#F1F5F4]"
           >
-            Điều phối mọi mô hình AI qua một cổng duy nhất.
+            {{ t('homeV2.hero.title') }}
           </h1>
 
           <p class="mt-4 max-w-[460px] text-[15px] leading-[1.68] text-[#9AAFB4]">
-            Tập trung khóa API, cân bằng tải tài khoản và giữ ngữ cảnh cache xuyên suốt. Bấm vào từng nhà cung cấp bên dưới để xoay trực tiếp tuyến kết nối trên địa cầu.
+            {{ t('homeV2.hero.description') }}
           </p>
 
           <div class="mt-7 flex flex-wrap items-center gap-5">
@@ -697,14 +698,14 @@ onBeforeUnmount(() => {
               :to="isAuthenticated ? dashboardPath : '/register'"
               class="inline-flex items-center justify-center rounded-lg bg-primary-500 px-5 py-2.5 text-[13.5px] font-semibold text-[#031211] transition-colors duration-200 hover:bg-primary-400"
             >
-              {{ isAuthenticated ? 'Mở Dashboard' : 'Tạo API key' }}
+              {{ isAuthenticated ? t('homeV2.hero.dashboardCta') : t('homeV2.hero.primaryCta') }}
             </router-link>
 
             <a
               href="#routing"
               class="group inline-flex items-center gap-1.5 text-[13.5px] font-medium text-[#C7D6D9] transition-colors duration-200 hover:text-primary-300"
             >
-              <span>Xem kiến trúc</span>
+              <span>{{ t('homeV2.hero.secondaryCta') }}</span>
               <span class="transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true">&rarr;</span>
             </a>
           </div>
@@ -713,7 +714,7 @@ onBeforeUnmount(() => {
           <div class="mt-9 border-t border-white/10 pt-5">
             <div class="mb-3 flex items-center justify-between gap-4">
               <span class="font-mono text-[11px] tracking-wide text-[#7E949A]">
-                Tuyến trực tiếp từ Hà Nội
+                {{ t('homeV2.hero.routesLabel') }}
               </span>
               <button
                 type="button"
@@ -725,7 +726,7 @@ onBeforeUnmount(() => {
                 "
                 @click="selectAtlasRoute(-1)"
               >
-                {{ selectedAtlasRoute === -1 ? 'Đang xem tất cả (6)' : 'Xem tất cả (6)' }}
+                {{ selectedAtlasRoute === -1 ? t('homeV2.hero.viewingAll') : t('homeV2.hero.viewAll') }}
               </button>
             </div>
 
@@ -741,7 +742,7 @@ onBeforeUnmount(() => {
                     : 'border-white/10 bg-[#060D17]/65 hover:border-white/25 hover:bg-[#0A1522]/80'
                 "
                 :aria-pressed="selectedAtlasRoute === route.id"
-                :title="`Hà Nội → ${route.city}`"
+                :title="`${t('homeV2.atlas.defaultOrigin')} → ${route.city}`"
                 @click="selectAtlasRoute(route.id)"
               >
                 <div class="flex w-full items-center justify-between gap-2">
@@ -835,7 +836,7 @@ onBeforeUnmount(() => {
           <div class="will-change-transform" :style="routingParallaxStyle">
             <img
               src="/home-demo/routing-ai-core.webp"
-              alt="Lõi chip AI quang học 3D với các luồng dữ liệu hội tụ qua vòng kính OmniAPI"
+              :alt="t('homeV2.routing.imageAlt')"
               class="routing-float h-auto w-full select-none object-contain transition-[filter] duration-700 ease-out"
               :class="
                 activeRouteMode === 'failover'
@@ -861,17 +862,17 @@ onBeforeUnmount(() => {
       <div class="relative z-10 flex w-full justify-end px-6 sm:px-10 lg:px-12 xl:px-16">
         <div class="w-full max-w-[680px]" data-reveal>
           <h2 class="text-[clamp(2.15rem,3.8vw,3.5rem)] font-semibold leading-[1.08] tracking-[-0.03em] text-[#F1F5F4]">
-            Định tuyến tự động giữa các pool tài khoản.
+            {{ t('homeV2.routing.title') }}
           </h2>
           <p class="mt-4 max-w-[560px] text-[15.5px] leading-[1.68] text-[#A2B6BC]">
-            Gom tài khoản OAuth, API Key và endpoint đa vùng vào một pool chung. Khi chạm 429 hoặc lỗi luồng trước token đầu, hệ thống chuyển sang kênh dự phòng mà client không thấy gián đoạn.
+            {{ t('homeV2.routing.description') }}
           </p>
 
           <!-- Open-air hairline pool switchboard (synced with 3D optical core backlight) -->
           <div class="mt-9 border-t border-white/10 pt-5">
             <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
               <span class="font-mono text-[11.5px] tracking-wide text-[#839A9F]">
-                Trạng thái pool thượng nguồn
+                {{ t('homeV2.routing.poolStatusLabel') }}
               </span>
 
               <div class="inline-flex items-center gap-1.5">
@@ -885,7 +886,7 @@ onBeforeUnmount(() => {
                   "
                   @click="activeRouteMode = 'primary'"
                 >
-                  Kênh chính
+                  {{ t('homeV2.routing.primaryBtn') }}
                 </button>
                 <button
                   type="button"
@@ -897,7 +898,7 @@ onBeforeUnmount(() => {
                   "
                   @click="activeRouteMode = 'failover'"
                 >
-                  Thử failover
+                  {{ t('homeV2.routing.failoverBtn') }}
                 </button>
               </div>
             </div>
@@ -1015,7 +1016,7 @@ onBeforeUnmount(() => {
       <div class="pointer-events-none absolute inset-0 overflow-hidden">
         <img
           src="/home-demo/chapter-cache-vault.jpg"
-          alt="Các lớp kính thạch anh mô phỏng bộ nhớ đệm Prompt Cache 3D"
+          :alt="t('homeV2.cache.imageAlt')"
           class="h-full w-full object-cover object-right opacity-75 will-change-transform lg:opacity-95"
           :style="cacheParallaxStyle"
           loading="lazy"
@@ -1033,19 +1034,19 @@ onBeforeUnmount(() => {
       <div class="relative z-10 w-full px-6 sm:px-10 lg:px-16 xl:px-24">
         <div class="max-w-xl" data-reveal>
           <p class="mb-4 font-mono text-[11px] tracking-[0.2em] uppercase text-teal-300/90">
-            Sticky Session &amp; Prompt Cache
+            {{ t('homeV2.cache.eyebrow') }}
           </p>
           <h2 class="text-3xl font-semibold leading-[1.12] tracking-[-0.03em] text-[#F1F5F4] sm:text-5xl">
-            Lưu giữ ngữ cảnh.<br />Cắt giảm tới 80% chi phí.
+            {{ t('homeV2.cache.titleLine1') }}<br />{{ t('homeV2.cache.titleLine2') }}
           </h2>
           <p class="mt-5 text-base leading-[1.7] text-[#A8B7BC]">
-            Các tầng ngữ cảnh lớn luôn được ghim đúng phiên, bảo toàn TTL bộ nhớ đệm 5m / 1h xuyên suốt cả Anthropic, Responses và Chat Completions mà không mất dữ liệu token.
+            {{ t('homeV2.cache.description') }}
           </p>
 
           <!-- Interactive Cache Savings Estimator -->
           <div class="mt-9 rounded-2xl border border-white/10 bg-[#0C1419]/75 p-6 backdrop-blur-xl">
             <div class="mb-4 flex items-center justify-between font-mono text-xs">
-              <span class="text-[#93A3A8]">Kích thước ngữ cảnh / request</span>
+              <span class="text-[#93A3A8]">{{ t('homeV2.cache.contextSizeLabel') }}</span>
               <span class="text-sm font-semibold text-teal-300 tabular-nums">{{ formattedContextLabel }} tokens</span>
             </div>
 
@@ -1055,30 +1056,30 @@ onBeforeUnmount(() => {
               min="100"
               max="1000"
               step="50"
-              aria-label="Chọn số lượng tokens ngữ cảnh"
+              :aria-label="t('homeV2.cache.rangeAria')"
               class="demo-range w-full cursor-pointer"
             />
 
             <div class="mt-6 grid grid-cols-3 gap-4 border-t border-white/10 pt-5 font-mono tabular-nums">
               <div>
-                <div class="text-[10px] uppercase tracking-wider text-[#93A3A8]">Không cache</div>
+                <div class="text-[10px] uppercase tracking-wider text-[#93A3A8]">{{ t('homeV2.cache.withoutCache') }}</div>
                 <div class="mt-1 text-lg text-[#93A3A8] line-through decoration-white/30">
                   ${{ costWithoutCache.toFixed(0) }}
                 </div>
               </div>
               <div>
-                <div class="text-[10px] uppercase tracking-wider text-teal-300/90">Với OmniAPI</div>
+                <div class="text-[10px] uppercase tracking-wider text-teal-300/90">{{ t('homeV2.cache.withOmni', { siteName }) }}</div>
                 <div class="mt-1 text-lg font-semibold text-[#F1F5F4]">
                   ${{ costWithCache.toFixed(0) }}
                 </div>
               </div>
               <div class="text-right">
-                <div class="text-[10px] uppercase tracking-wider text-[#93A3A8]">Tiết kiệm</div>
+                <div class="text-[10px] uppercase tracking-wider text-[#93A3A8]">{{ t('homeV2.cache.saved') }}</div>
                 <div class="mt-1 text-lg font-semibold text-teal-300">−{{ savingsPercent }}%</div>
               </div>
             </div>
             <p class="mt-3 text-[11px] text-[#7F9096]">
-              * Ước tính minh họa cho 1.000 lượt gọi với tỷ lệ cache hit 80% trên mô hình 1M context.
+              {{ t('homeV2.cache.disclaimer') }}
             </p>
           </div>
         </div>
@@ -1091,13 +1092,13 @@ onBeforeUnmount(() => {
     <section id="models" class="relative w-full overflow-hidden bg-[#060A0D] py-24">
       <div class="mx-auto max-w-3xl px-6 text-center" data-reveal>
         <p class="mb-4 font-mono text-[11px] tracking-[0.2em] uppercase text-teal-300/90">
-          Hệ sinh thái mô hình
+          {{ t('homeV2.models.eyebrow') }}
         </p>
         <h2 class="text-3xl font-semibold leading-[1.12] tracking-[-0.03em] text-[#F1F5F4] sm:text-5xl">
-          Lựa chọn chiều sâu theo từng tác vụ.
+          {{ t('homeV2.models.title') }}
         </h2>
         <p class="mt-4 text-base leading-[1.7] text-[#93A3A8]">
-          Kéo ngang, bấm mũi tên hoặc nhấn phím điều hướng để xoay qua các mô hình flagship đang hỗ trợ sẵn.
+          {{ t('homeV2.models.description') }}
         </p>
       </div>
 
@@ -1117,7 +1118,7 @@ onBeforeUnmount(() => {
       <div class="pointer-events-none absolute inset-0 overflow-hidden">
         <img
           src="/home-demo/chapter-global-network.jpg"
-          alt="Đường chân trời mạng lưới AI toàn cầu 3D"
+          :alt="t('homeV2.network.imageAlt')"
           class="h-full w-full object-cover object-center opacity-85 will-change-transform"
           :style="globeParallaxStyle"
           loading="lazy"
@@ -1149,13 +1150,13 @@ onBeforeUnmount(() => {
       <!-- Top Header Floating Openly Over Space -->
       <div class="relative z-10 mx-auto max-w-3xl px-6 text-center" data-reveal>
         <p class="mb-4 font-mono text-[11px] tracking-[0.2em] uppercase text-teal-300/90">
-          Mạng lưới đa vùng
+          {{ t('homeV2.network.eyebrow') }}
         </p>
         <h2 class="text-3xl font-semibold leading-[1.12] tracking-[-0.03em] text-[#F1F5F4] sm:text-5xl">
-          Luôn chọn đường đi nhanh nhất.
+          {{ t('homeV2.network.title') }}
         </h2>
         <p class="mt-4 text-base leading-[1.7] text-[#A8B7BC]">
-          Hỗ trợ triển khai đa vùng, streaming HTTP/SSE, WebSocket Responses và cô lập tài khoản tự động theo sức khỏe upstream.
+          {{ t('homeV2.network.description') }}
         </p>
       </div>
 
@@ -1166,19 +1167,19 @@ onBeforeUnmount(() => {
       >
         <div>
           <div class="font-mono text-3xl font-semibold tracking-tight text-[#F1F5F4] tabular-nums">&lt; 30ms</div>
-          <div class="mt-1 text-xs text-[#93A3A8]">Chuyển mạch dự phòng</div>
+          <div class="mt-1 text-xs text-[#93A3A8]">{{ t('homeV2.network.failoverStat') }}</div>
         </div>
         <div>
           <div class="font-mono text-3xl font-semibold tracking-tight text-[#F1F5F4] tabular-nums">99.99%</div>
-          <div class="mt-1 text-xs text-[#93A3A8]">Sẵn sàng vận hành</div>
+          <div class="mt-1 text-xs text-[#93A3A8]">{{ t('homeV2.network.uptimeStat') }}</div>
         </div>
         <div>
           <div class="font-mono text-3xl font-semibold tracking-tight text-[#F1F5F4] tabular-nums">50+</div>
-          <div class="mt-1 text-xs text-[#93A3A8]">Mô hình AI hàng đầu</div>
+          <div class="mt-1 text-xs text-[#93A3A8]">{{ t('homeV2.network.modelsStat') }}</div>
         </div>
         <div>
           <div class="font-mono text-3xl font-semibold tracking-tight text-[#F1F5F4] tabular-nums">0-Log</div>
-          <div class="mt-1 text-xs text-[#93A3A8]">Bảo mật dữ liệu gốc</div>
+          <div class="mt-1 text-xs text-[#93A3A8]">{{ t('homeV2.network.zeroLogStat') }}</div>
         </div>
       </div>
     </section>
@@ -1206,15 +1207,15 @@ onBeforeUnmount(() => {
           <!-- Left: Headline + real Base URL + 3-step guide -->
           <div class="lg:col-span-5">
             <h2 class="text-[clamp(2.15rem,3.6vw,3.35rem)] font-semibold leading-[1.09] tracking-[-0.03em] text-[#F1F5F4]">
-              Thay đúng một dòng Base URL.
+              {{ t('homeV2.integrate.title') }}
             </h2>
             <p class="mt-4 max-w-[460px] text-[15.5px] leading-[1.68] text-[#9AAFB4]">
-              Giữ nguyên Claude Code, Cursor, Cline, OpenAI SDK hay lệnh cURL hiện tại — chỉ đổi địa chỉ đích và dán khóa API của bạn.
+              {{ t('homeV2.integrate.description') }}
             </p>
 
             <!-- Live Base URL copy row -->
             <div class="mt-8">
-              <div class="mb-2 font-mono text-[11px] text-[#7E949A]">Endpoint dùng chung</div>
+              <div class="mb-2 font-mono text-[11px] text-[#7E949A]">{{ t('homeV2.integrate.endpointLabel') }}</div>
               <div class="flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-[#070E12]/85 px-4 py-3 backdrop-blur-md">
                 <code class="min-w-0 truncate font-mono text-[13px] text-[#E6F0EF]">
                   {{ integrateBaseUrl }}
@@ -1225,7 +1226,7 @@ onBeforeUnmount(() => {
                   :class="integrateUrlCopied ? 'text-primary-300' : 'text-[#9AAFB4] hover:text-primary-200'"
                   @click="copyIntegrateBaseUrl"
                 >
-                  {{ integrateUrlCopied ? 'Đã sao chép' : 'Sao chép' }}
+                  {{ integrateUrlCopied ? t('homeV2.integrate.copied') : t('homeV2.integrate.copy') }}
                 </button>
               </div>
             </div>
@@ -1234,15 +1235,15 @@ onBeforeUnmount(() => {
             <div class="mt-8 divide-y divide-white/[0.08] border-y border-white/[0.08]">
               <div class="flex items-baseline gap-4 py-3.5 text-[14px] text-[#C7D6D9]">
                 <span class="w-4 shrink-0 font-mono text-[11.5px] text-primary-300 tabular-nums">1</span>
-                <span>Trỏ biến môi trường hoặc <code class="font-mono text-[12.5px] text-[#E8D5A8]">base_url</code> về OmniAPI</span>
+                <span>{{ t('homeV2.integrate.step1Before') }} <code class="font-mono text-[12.5px] text-[#E8D5A8]">base_url</code> {{ t('homeV2.integrate.step1After') }}</span>
               </div>
               <div class="flex items-baseline gap-4 py-3.5 text-[14px] text-[#C7D6D9]">
                 <span class="w-4 shrink-0 font-mono text-[11.5px] text-primary-300 tabular-nums">2</span>
-                <span>Dán khóa <code class="font-mono text-[12.5px] text-[#93C5FD]">sk-omniapi-…</code> từ Dashboard</span>
+                <span>{{ t('homeV2.integrate.step2Before') }} <code class="font-mono text-[12.5px] text-[#93C5FD]">sk-omniapi-…</code> {{ t('homeV2.integrate.step2After') }}</span>
               </div>
               <div class="flex items-baseline gap-4 py-3.5 text-[14px] text-[#C7D6D9]">
                 <span class="w-4 shrink-0 font-mono text-[11.5px] text-primary-300 tabular-nums">3</span>
-                <span>Gọi Claude, OpenAI, Gemini qua cùng chuẩn REST / SSE</span>
+                <span>{{ t('homeV2.integrate.step3') }}</span>
               </div>
             </div>
           </div>
@@ -1306,10 +1307,10 @@ onBeforeUnmount(() => {
                 <span>
                   {{
                     isSimulating
-                      ? 'Đang stream phản hồi SSE…'
+                      ? t('homeV2.integrate.statusStreaming')
                       : simLines.length
-                        ? '200 OK · Hoàn tất mô phỏng'
-                        : 'Sẵn sàng chạy thử'
+                        ? t('homeV2.integrate.statusDone')
+                        : t('homeV2.integrate.statusReady')
                   }}
                 </span>
               </div>
@@ -1320,7 +1321,7 @@ onBeforeUnmount(() => {
                   class="rounded-lg border border-white/10 bg-white/[0.03] px-3.5 py-1.5 font-mono text-[11.5px] text-[#C7D6D9] transition-colors hover:border-white/25 hover:text-white"
                   @click="copyCodeSnippet"
                 >
-                  {{ codeCopied ? 'Đã sao chép' : 'Sao chép' }}
+                  {{ codeCopied ? t('homeV2.integrate.copied') : t('homeV2.integrate.copy') }}
                 </button>
                 <button
                   type="button"
@@ -1328,7 +1329,7 @@ onBeforeUnmount(() => {
                   class="rounded-lg bg-primary-500 px-4 py-1.5 text-xs font-semibold text-[#031211] transition-colors hover:bg-primary-400 disabled:opacity-60"
                   @click="runStreamDemo"
                 >
-                  {{ isSimulating ? 'Đang chạy…' : 'Chạy thử' }}
+                  {{ isSimulating ? t('homeV2.integrate.running') : t('homeV2.integrate.runDemo') }}
                 </button>
               </div>
             </div>
@@ -1357,7 +1358,7 @@ onBeforeUnmount(() => {
       <div class="pointer-events-none absolute inset-0 overflow-hidden">
         <img
           src="/home-demo/cta-optical-portal.jpg"
-          alt="Cổng quang học 3D OmniAPI"
+          :alt="t('homeV2.cta.imageAlt')"
           class="h-full w-full object-cover object-center opacity-80"
           loading="lazy"
         />
@@ -1373,13 +1374,13 @@ onBeforeUnmount(() => {
 
       <div class="relative z-10 mx-auto max-w-2xl px-6 text-center" data-reveal>
         <p class="mb-4 font-mono text-[11px] tracking-[0.22em] uppercase text-teal-300/90">
-          Sẵn sàng triển khai
+          {{ t('homeV2.cta.eyebrow') }}
         </p>
         <h2 class="text-4xl font-semibold leading-[1.08] tracking-[-0.035em] text-[#F1F5F4] sm:text-6xl">
-          Bắt đầu với {{ siteName }}.
+          {{ t('homeV2.cta.title', { siteName }) }}
         </h2>
         <p class="mx-auto mt-5 max-w-lg text-base leading-[1.7] text-[#A8B7BC]">
-          Tạo API Key đầu tiên trong chưa đầy một phút và điều phối toàn bộ mô hình AI của bạn qua một kiến trúc duy nhất.
+          {{ t('homeV2.cta.description') }}
         </p>
 
         <div class="mt-9 flex flex-wrap items-center justify-center gap-4">
@@ -1387,14 +1388,14 @@ onBeforeUnmount(() => {
             :to="isAuthenticated ? dashboardPath : '/register'"
             class="inline-flex items-center gap-2.5 rounded-full bg-teal-400 px-8 py-4 text-sm font-semibold text-[#041010] shadow-[0_14px_45px_-8px_rgba(20,184,166,0.55)] transition-all duration-300 hover:bg-teal-300"
           >
-            <span>{{ isAuthenticated ? 'Vào Dashboard' : 'Tạo tài khoản ngay' }}</span>
+            <span>{{ isAuthenticated ? t('homeV2.cta.dashboard') : t('homeV2.cta.register') }}</span>
           </router-link>
           <router-link
             v-if="showModelPlazaEntry"
             to="/model-plaza"
             class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-[#060A0D]/55 px-7 py-4 text-sm font-medium text-[#E2EAEB] backdrop-blur-md transition-colors hover:border-white/40 hover:text-white"
           >
-            <span>Khám phá Model Plaza</span>
+            <span>{{ t('homeV2.cta.exploreModels') }}</span>
           </router-link>
         </div>
       </div>
@@ -1419,10 +1420,10 @@ onBeforeUnmount(() => {
             rel="noopener noreferrer"
             class="transition-colors hover:text-white"
           >
-            Tài liệu API
+            {{ t('homeV2.footer.apiDocs') }}
           </a>
           <router-link :to="isAuthenticated ? dashboardPath : '/login'" class="transition-colors hover:text-white">
-            {{ isAuthenticated ? 'Dashboard' : 'Đăng nhập' }}
+            {{ isAuthenticated ? t('homeV2.nav.dashboard') : t('homeV2.nav.login') }}
           </router-link>
         </div>
       </div>

@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ATLAS_GEO_B64 } from './atlasGeo'
+
+const { t } = useI18n()
 
 const props = withDefaults(
   defineProps<{
@@ -58,25 +61,34 @@ const PALETTE = ['6ce9ff', 'a092ff', '45caff', 'ffd294', '63ffe4', '92b7ff', 'ff
 const PROVIDER_ORDER = [-1, 4, 3, 2, 0, 1, 5] as const
 
 function getProviderName(id: number): string {
-  return id >= 0 && id < NAMES.length ? NAMES[id] : 'Tất cả'
+  return id >= 0 && id < NAMES.length ? NAMES[id] : t('homeV2.atlas.all')
 }
 
 function getProviderColor(id: number): string {
   return id >= 0 && id < PALETTE.length ? `#${PALETTE[id]}` : '#6ce9ff'
 }
 
+function getProviderCity(id: number): string {
+  if (id === 0) return t('homeV2.atlas.cities.beijing')
+  if (id === 6) return t('homeV2.atlas.cities.hanoi')
+  if (id === 48) return t('homeV2.atlas.cities.hcm')
+  return id >= 0 && id < CITIES.length ? CITIES[id][0] : ''
+}
+
 function getProviderTitle(id: number): string {
-  return id >= 0 && id < CITIES.length ? `Hà Nội → ${CITIES[id][0]}` : 'Xem tất cả 6 tuyến AI'
+  return id >= 0 && id < CITIES.length
+    ? `${t('homeV2.atlas.defaultOrigin')} → ${getProviderCity(id)}`
+    : t('homeV2.atlas.allTooltip')
 }
 
 const CITIES: Array<[string, number, number]> = [
-  ['Bắc Kinh', 39.9, 116.4],
+  ['Beijing', 39.9, 116.4],
   ['Johannesburg', -26.2, 28.05],
   ['Sydney', -33.86, 151.2],
   ['Dubai', 25.2, 55.27],
   ['Paris', 48.86, 2.35],
   ['San Francisco', 37.78, -122.42],
-  ['Hà Nội', 21.03, 105.85],
+  ['Hanoi', 21.03, 105.85],
   ['São Paulo', -23.55, -46.63],
   ['New York', 40.71, -74],
   ['Toronto', 43.65, -79.4],
@@ -118,7 +130,7 @@ const CITIES: Array<[string, number, number]> = [
   ['Miami', 25.76, -80.2],
   ['Kuala Lumpur', 3.13, 101.69],
   ['Luanda', -8.84, 13.23],
-  ['Hồ Chí Minh', 10.8, 106.65],
+  ['Ho Chi Minh City', 10.8, 106.65],
   ['Copenhagen', 55.67, 12.57],
   ['Santiago', -33.4, -70.67],
   ['Accra', 5.55, -0.2],
@@ -467,10 +479,12 @@ const ambientEnabled = ref(true)
 const showLogos = ref(true)
 
 const routeLabel = computed(() =>
-  selectedId.value === -1 ? 'Hà Nội' : `Hà Nội → ${CITIES[selectedId.value][0]}`
+  selectedId.value === -1
+    ? t('homeV2.atlas.defaultOrigin')
+    : `${t('homeV2.atlas.defaultOrigin')} → ${getProviderCity(selectedId.value)}`
 )
 const captionLabel = computed(() =>
-  selectedId.value === -1 ? '6 tuyến AI' : NAMES[selectedId.value]
+  selectedId.value === -1 ? t('homeV2.atlas.sixRoutes') : NAMES[selectedId.value]
 )
 
 // ==================== WebGL Engine State ====================
@@ -1321,7 +1335,7 @@ onBeforeUnmount(() => {
     <canvas
       ref="canvasRef"
       tabindex="0"
-      aria-label="Mô hình 3D địa cầu OmniAPI Atlas. Kéo để xoay, Ctrl + cuộn để thu phóng, phím 1 đến 6 chọn nền tảng, phím 0 đặt lại góc nhìn."
+      :aria-label="t('homeV2.atlas.canvasAria')"
       class="block h-full w-full cursor-grab touch-none outline-none active:cursor-grabbing focus-visible:ring-1 focus-visible:ring-cyan-400/50"
       @keydown="onKeyDown"
     />
@@ -1331,7 +1345,7 @@ onBeforeUnmount(() => {
       v-if="webglFailed"
       class="absolute inset-0 flex items-center justify-center bg-[#010419] px-6 text-center text-sm text-[#9FB5D2]"
     >
-      <p>Thiết bị hoặc trình duyệt hiện tại chưa hỗ trợ WebGL 2 để hiển thị mô hình 3D OmniAPI Atlas.</p>
+      <p>{{ t('homeV2.atlas.webglFallback') }}</p>
     </div>
 
     <!-- Compact Interactive Atlas Controls anchored below the globe on desktop -->
@@ -1355,20 +1369,20 @@ onBeforeUnmount(() => {
           <span class="font-light text-[#6895C2]">/</span>
           <span class="text-[#83DDFC]">{{ captionLabel }}</span>
           <span class="hidden pl-1 font-mono text-[9px] tracking-[0.14em] uppercase text-[#9FB5D2] sm:inline">
-            Mô phỏng
+            {{ t('homeV2.atlas.simulation') }}
           </span>
         </div>
 
         <div
           class="pointer-events-auto flex items-center gap-0.5 rounded-full border border-[#92C3EC]/25 bg-[#071226]/70 p-1 backdrop-blur-xl"
           role="toolbar"
-          aria-label="Điều khiển Atlas 3D"
+          :aria-label="t('homeV2.atlas.toolbarAria')"
         >
           <button
             type="button"
             class="atlas-icon-btn"
-            :title="paused ? 'Tiếp tục' : 'Tạm dừng'"
-            :aria-label="paused ? 'Tiếp tục' : 'Tạm dừng'"
+            :title="paused ? t('homeV2.atlas.play') : t('homeV2.atlas.pause')"
+            :aria-label="paused ? t('homeV2.atlas.play') : t('homeV2.atlas.pause')"
             @click="togglePlay"
           >
             <svg viewBox="0 0 24 24" class="h-3.5 w-3.5">
@@ -1381,8 +1395,8 @@ onBeforeUnmount(() => {
             type="button"
             class="atlas-icon-btn"
             :aria-pressed="orbitEnabled"
-            title="Tự xoay địa cầu"
-            aria-label="Tự xoay địa cầu"
+            :title="t('homeV2.atlas.autoOrbit')"
+            :aria-label="t('homeV2.atlas.autoOrbit')"
             @click="toggleOrbit"
           >
             <svg viewBox="0 0 24 24" class="h-3.5 w-3.5">
@@ -1395,8 +1409,8 @@ onBeforeUnmount(() => {
             type="button"
             class="atlas-icon-btn"
             :aria-pressed="ambientEnabled"
-            title="Hiện hoặc ẩn tuyến phụ"
-            aria-label="Tuyến phụ"
+            :title="t('homeV2.atlas.toggleSecondaryRoutes')"
+            :aria-label="t('homeV2.atlas.secondaryRoutes')"
             @click="toggleAmbient"
           >
             <svg viewBox="0 0 24 24" class="h-3.5 w-3.5">
@@ -1411,8 +1425,8 @@ onBeforeUnmount(() => {
             type="button"
             class="atlas-icon-btn"
             :aria-pressed="showLogos"
-            title="Hiện hoặc ẩn logo"
-            aria-label="Logo AI"
+            :title="t('homeV2.atlas.toggleLogos')"
+            :aria-label="t('homeV2.atlas.aiLogos')"
             @click="toggleLogos"
           >
             <svg viewBox="0 0 24 24" class="h-3.5 w-3.5">
@@ -1424,8 +1438,8 @@ onBeforeUnmount(() => {
           <button
             type="button"
             class="atlas-icon-btn"
-            title="Thu nhỏ"
-            aria-label="Thu nhỏ"
+            :title="t('homeV2.atlas.zoomOut')"
+            :aria-label="t('homeV2.atlas.zoomOut')"
             @click="zoomBy(0.85)"
           >
             <svg viewBox="0 0 24 24" class="h-3.5 w-3.5">
@@ -1436,8 +1450,8 @@ onBeforeUnmount(() => {
           <button
             type="button"
             class="atlas-icon-btn"
-            title="Phóng to"
-            aria-label="Phóng to"
+            :title="t('homeV2.atlas.zoomIn')"
+            :aria-label="t('homeV2.atlas.zoomIn')"
             @click="zoomBy(1 / 0.85)"
           >
             <svg viewBox="0 0 24 24" class="h-3.5 w-3.5">
@@ -1448,8 +1462,8 @@ onBeforeUnmount(() => {
           <button
             type="button"
             class="atlas-icon-btn"
-            title="Góc mặc định"
-            aria-label="Góc mặc định"
+            :title="t('homeV2.atlas.resetView')"
+            :aria-label="t('homeV2.atlas.resetView')"
             @click="resetView"
           >
             <svg viewBox="0 0 24 24" class="h-3.5 w-3.5">
@@ -1483,7 +1497,7 @@ onBeforeUnmount(() => {
       </div>
 
       <p class="hidden font-mono text-[10px] tracking-wide text-[#91A8C6]/80 lg:block">
-        Kéo để xoay · Ctrl + cuộn hoặc +/− để thu phóng · Chọn nền tảng để xem tuyến
+        {{ t('homeV2.atlas.hint') }}
       </p>
     </div>
   </div>
