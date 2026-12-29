@@ -254,5 +254,157 @@ export default {
     }
   },
 
+  homeV2: {
+    nav: {
+      routing: '路由',
+      cache: '缓存',
+      models: '模型',
+      network: '网络',
+      integrate: '集成',
+      pricing: '定价',
+      dashboard: '控制台',
+      login: '登录'
+    },
+    hero: {
+      title: '通过统一网关调度所有 AI 模型。',
+      description: '集中管理 API 密钥、均衡多账号负载并持续保留提示词缓存上下文。点击下方提供商即可在地球仪上切换对应线路。',
+      primaryCta: '创建 API Key',
+      dashboardCta: '打开控制台',
+      secondaryCta: '查看架构',
+      routesLabel: '来自河内的直连线路',
+      viewingAll: '正在查看全部 (6)',
+      viewAll: '查看全部 (6)'
+    },
+    routing: {
+      imageAlt: '3D 光学 AI 处理器核心与汇聚玻璃数据流',
+      title: '在多个账号池间自动路由。',
+      description: '将 OAuth 账号、API 密钥和多区域端点汇入同一资源池。遇到 429 或首 Token 前流中断时，自动切换备用渠道且客户端无感知。',
+      poolStatusLabel: '上游资源池状态',
+      primaryBtn: '主通道',
+      failoverBtn: '模拟切换',
+      crossRegionBackup: '跨区域容灾备份',
+      statusIsolated: '已隔离',
+      statusActive: '接收中',
+      statusReady: '就绪',
+      statusHandling: '接管流量',
+      statusStandby: '待命',
+      outcomePrimary: '200 OK · Sticky 会话与 Prompt Cache 保持在 A-1',
+      outcomeFailover: '200 OK · 27 ms 内切换至 B-1 · 零中断'
+    },
+    cache: {
+      imageAlt: '多层石英玻璃板展示 3D Prompt Cache',
+      eyebrow: 'Sticky Session & Prompt Cache',
+      titleLine1: '保留上下文。',
+      titleLine2: '最高节省 80% 成本。',
+      description: '长上下文始终固定在同一会话中，在 Anthropic、Responses 与 Chat Completions 之间保留 5m / 1h 缓存 TTL。',
+      contextSizeLabel: '单次请求上下文大小',
+      rangeAria: '选择上下文 token 数量',
+      withoutCache: '无缓存',
+      withOmni: '使用 {siteName}',
+      saved: '节省',
+      disclaimer: '* 基于 1M 上下文模型、1,000 次请求与 80% 缓存命中率的示例估算。'
+    },
+    models: {
+      eyebrow: '模型生态',
+      title: '按任务选择合适的能力深度。',
+      description: '横向拖动、点击箭头或使用方向键浏览当前支持的旗舰模型。'
+    },
+    network: {
+      imageAlt: '全球 3D AI 网络地平线',
+      eyebrow: '多区域网络',
+      title: '始终选择最快的路径。',
+      description: '支持多区域部署、HTTP/SSE 流式传输、WebSocket Responses 与基于上游健康状况的自动隔离。',
+      failoverStat: '故障切换耗时',
+      uptimeStat: '服务可用性',
+      modelsStat: '主流 AI 模型',
+      zeroLogStat: '原始数据隐私保护'
+    },
+    integrate: {
+      title: '只需替换一行 Base URL。',
+      description: '无需改动 Claude Code、Cursor、Cline、OpenAI SDK 或 cURL 工作流，只需指向此地址并填入 API Key。',
+      endpointLabel: '统一端点',
+      copy: '复制',
+      copied: '已复制',
+      step1Before: '将环境变量或',
+      step1After: '指向 OmniAPI',
+      step2Before: '粘贴控制台生成的',
+      step2After: '密钥',
+      step3: '通过统一 REST / SSE 接口调用 Claude、OpenAI 与 Gemini',
+      statusStreaming: '正在流式输出 SSE 响应…',
+      statusDone: '200 OK · 模拟完成',
+      statusReady: '准备就绪',
+      runDemo: '运行模拟',
+      running: '运行中…',
+      simAuth: '· AUTH   密钥 sk-omniapi… 有效  |  sticky-session: 已锁定',
+      simRoute: '· ROUTE  Pool A (#02) · TTFT 19ms · cache_read_ratio: 0.82',
+      simStreaming: '  200 OK — 正在流式传输 SSE token…',
+      simReply: '  "你好 — OmniAPI 已通过稳定的光学通道连接成功。"',
+      simDone: '✓ DONE   142 token · 82% prompt cache 命中 · 容灾就绪',
+      claudePrompt: '优化 SSE 流式路由流水线',
+      pythonGreeting: '你好 OmniAPI！'
+    },
+    cta: {
+      imageAlt: '3D OmniAPI 光学传送门',
+      eyebrow: '准备部署',
+      title: '从 {siteName} 开始。',
+      description: '不到一分钟即可创建首个 API Key，在单一架构下统一调度所有 AI 模型。',
+      dashboard: '进入控制台',
+      register: '立即创建账号',
+      exploreModels: '浏览模型广场'
+    },
+    footer: {
+      apiDocs: 'API 文档'
+    },
+    atlas: {
+      canvasAria: '3D OmniAPI Atlas 地球仪。拖动旋转，Ctrl + 滚轮缩放，按 1 至 6 选择提供商，按 0 重置视角。',
+      webglFallback: '当前设备或浏览器不支持 WebGL 2，无法显示 OmniAPI Atlas 3D 地球仪。',
+      defaultOrigin: '河内',
+      sixRoutes: '6 条 AI 线路',
+      simulation: '模拟',
+      toolbarAria: 'Atlas 3D 控制栏',
+      play: '继续',
+      pause: '暂停',
+      autoOrbit: '自动旋转地球',
+      toggleSecondaryRoutes: '显示或隐藏辅助线路',
+      secondaryRoutes: '辅助线路',
+      toggleLogos: '显示或隐藏徽标',
+      aiLogos: 'AI 徽标',
+      zoomOut: '缩小',
+      zoomIn: '放大',
+      resetView: '重置视角',
+      all: '全部',
+      allTooltip: '查看全部 6 条 AI 线路',
+      hint: '拖动旋转 · Ctrl + 滚轮或 +/− 缩放 · 选择提供商查看线路',
+      cities: {
+        beijing: '北京',
+        hanoi: '河内',
+        hcm: '胡志明市'
+      }
+    },
+    coverflow: {
+      regionAria: '3D 模型展示',
+      categories: {
+        all: '全部',
+        reasoning: '推理',
+        multimodal: '多模态',
+        fast: '高速'
+      },
+      taglines: {
+        claude: '支持自适应思考与长周期架构编程，缓存命中率高。',
+        gpt: '旗舰模型，支持 Codex、Responses WebSocket 与 Ultra Fast 档位。',
+        geminiNeon: '原生多模态，理解图像/视频并内置 Google Search。',
+        deepseek: '透明思维链推理（CoT），每百万 token 成本更优。',
+        grok: '实时上下文处理，支持图像/视频生成与远程压缩。',
+        geminiLite: '超低延迟，适合代码补全、分类与即时 Agent 响应。'
+      },
+      copy: '复制',
+      copied: '已复制',
+      prevAria: '上一个模型',
+      nextAria: '下一个模型',
+      selectAria: '选择 {name}',
+      viewAllPricing: '查看完整定价'
+    }
+  },
+
   // Common
 }

@@ -20,6 +20,16 @@ import zhCommon from '../locales/zh/common'
 import zhDashboard from '../locales/zh/dashboard'
 import zhLanding from '../locales/zh/landing'
 import zhMisc from '../locales/zh/misc'
+import viAdminAccounts from '../locales/vi/admin/accounts'
+import viAdminChannels from '../locales/vi/admin/channels'
+import viAdminOps from '../locales/vi/admin/ops'
+import viAdminOverview from '../locales/vi/admin/overview'
+import viAdminResources from '../locales/vi/admin/resources'
+import viAdminSettings from '../locales/vi/admin/settings'
+import viCommon from '../locales/vi/common'
+import viDashboard from '../locales/vi/dashboard'
+import viLanding from '../locales/vi/landing'
+import viMisc from '../locales/vi/misc'
 
 // locales/{zh,en}/index.ts 与 admin/index.ts 使用对象展开聚合各域模块，
 // 展开模块之间若出现同名顶层键会静默覆盖。本测试将该风险固化为显式失败。
@@ -43,7 +53,8 @@ function collisions(modules: Modules): string[] {
 
 const roots: Record<string, Modules> = {
   zh: { landing: zhLanding, common: zhCommon, dashboard: zhDashboard, misc: zhMisc },
-  en: { landing: enLanding, common: enCommon, dashboard: enDashboard, misc: enMisc }
+  en: { landing: enLanding, common: enCommon, dashboard: enDashboard, misc: enMisc },
+  vi: { landing: viLanding, common: viCommon, dashboard: viDashboard, misc: viMisc }
 }
 
 const admins: Record<string, Modules> = {
@@ -62,6 +73,14 @@ const admins: Record<string, Modules> = {
     resources: enAdminResources,
     ops: enAdminOps,
     settings: enAdminSettings
+  },
+  vi: {
+    overview: viAdminOverview,
+    channels: viAdminChannels,
+    accounts: viAdminAccounts,
+    resources: viAdminResources,
+    ops: viAdminOps,
+    settings: viAdminSettings
   }
 }
 

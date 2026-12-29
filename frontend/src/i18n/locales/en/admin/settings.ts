@@ -1037,6 +1037,7 @@ export default {
         locale: 'Locale',
         localeEn: 'English',
         localeZh: 'Chinese',
+        localeVi: 'Vietnamese',
         subject: 'Subject',
         subjectPlaceholder: 'Enter the email subject',
         html: 'HTML Template',

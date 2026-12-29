@@ -254,5 +254,157 @@ export default {
     }
   },
 
+  homeV2: {
+    nav: {
+      routing: 'Routing',
+      cache: 'Cache',
+      models: 'Models',
+      network: 'Network',
+      integrate: 'Integrate',
+      pricing: 'Pricing',
+      dashboard: 'Dashboard',
+      login: 'Sign in'
+    },
+    hero: {
+      title: 'Orchestrate every AI model through one unified gateway.',
+      description: 'Centralize API keys, balance upstream accounts, and preserve prompt cache context. Pick any provider below to rotate its live route on the globe.',
+      primaryCta: 'Create API key',
+      dashboardCta: 'Open Dashboard',
+      secondaryCta: 'Explore architecture',
+      routesLabel: 'Direct routes from Hanoi',
+      viewingAll: 'Viewing all (6)',
+      viewAll: 'View all (6)'
+    },
+    routing: {
+      imageAlt: '3D optical AI processor core with converging glass data streams',
+      title: 'Automatic routing across account pools.',
+      description: 'Combine OAuth accounts, API keys, and multi-region endpoints into one shared pool. When 429s or pre-token stream failures occur, traffic shifts to a backup channel seamlessly.',
+      poolStatusLabel: 'Upstream pool status',
+      primaryBtn: 'Primary',
+      failoverBtn: 'Simulate failover',
+      crossRegionBackup: 'Cross-region backup',
+      statusIsolated: 'Isolated',
+      statusActive: 'Active',
+      statusReady: 'Ready',
+      statusHandling: 'Handling traffic',
+      statusStandby: 'Standby',
+      outcomePrimary: '200 OK · Sticky session & Prompt Cache preserved on A-1',
+      outcomeFailover: '200 OK · Failed over to B-1 in 27 ms · Zero drop'
+    },
+    cache: {
+      imageAlt: 'Layered quartz glass plates illustrating 3D Prompt Cache',
+      eyebrow: 'Sticky Session & Prompt Cache',
+      titleLine1: 'Preserve context.',
+      titleLine2: 'Cut costs by up to 80%.',
+      description: 'Large context layers stay pinned to the right session, preserving 5m / 1h cache TTL across Anthropic, Responses, and Chat Completions without token loss.',
+      contextSizeLabel: 'Context size / request',
+      rangeAria: 'Select context token count',
+      withoutCache: 'Without cache',
+      withOmni: 'With {siteName}',
+      saved: 'Savings',
+      disclaimer: '* Illustrative estimate for 1,000 requests with an 80% cache hit rate on a 1M context model.'
+    },
+    models: {
+      eyebrow: 'Model ecosystem',
+      title: 'Choose the right depth for every task.',
+      description: 'Drag horizontally, click the arrows, or press left/right keys to browse supported flagship models.'
+    },
+    network: {
+      imageAlt: 'Global 3D AI network horizon',
+      eyebrow: 'Multi-region network',
+      title: 'Always take the fastest path.',
+      description: 'Built for multi-region deployment, HTTP/SSE streaming, WebSocket Responses, and automatic isolation based on upstream health.',
+      failoverStat: 'Failover switchover',
+      uptimeStat: 'Operational uptime',
+      modelsStat: 'Leading AI models',
+      zeroLogStat: 'Origin data privacy'
+    },
+    integrate: {
+      title: 'Change a single Base URL line.',
+      description: 'Keep Claude Code, Cursor, Cline, the OpenAI SDK, or cURL as they are — just point the endpoint here and paste your API key.',
+      endpointLabel: 'Shared endpoint',
+      copy: 'Copy',
+      copied: 'Copied',
+      step1Before: 'Point your env var or',
+      step1After: 'to OmniAPI',
+      step2Before: 'Paste the',
+      step2After: 'key from Dashboard',
+      step3: 'Call Claude, OpenAI, and Gemini over one REST / SSE interface',
+      statusStreaming: 'Streaming SSE response…',
+      statusDone: '200 OK · Simulation complete',
+      statusReady: 'Ready to simulate',
+      runDemo: 'Run demo',
+      running: 'Running…',
+      simAuth: '· AUTH   key sk-omniapi… valid  |  sticky-session: locked',
+      simRoute: '· ROUTE  Pool A (#02) · TTFT 19ms · cache_read_ratio: 0.82',
+      simStreaming: '  200 OK — streaming SSE tokens…',
+      simReply: '  "Hello — OmniAPI connected successfully over a stable optical stream."',
+      simDone: '✓ DONE   142 tokens · 82% prompt cache hit · failover ready',
+      claudePrompt: 'Optimize the SSE streaming routing pipeline',
+      pythonGreeting: 'Hello OmniAPI!'
+    },
+    cta: {
+      imageAlt: '3D OmniAPI optical portal',
+      eyebrow: 'Ready to deploy',
+      title: 'Start with {siteName}.',
+      description: 'Create your first API key in under a minute and orchestrate all your AI models through one unified architecture.',
+      dashboard: 'Open Dashboard',
+      register: 'Create free account',
+      exploreModels: 'Explore Model Plaza'
+    },
+    footer: {
+      apiDocs: 'API Docs'
+    },
+    atlas: {
+      canvasAria: '3D OmniAPI Atlas globe. Drag to rotate, Ctrl + scroll to zoom, keys 1 to 6 select providers, key 0 resets the view.',
+      webglFallback: 'Your device or browser does not support WebGL 2 required for the OmniAPI Atlas 3D globe.',
+      defaultOrigin: 'Hanoi',
+      sixRoutes: '6 AI routes',
+      simulation: 'Simulated',
+      toolbarAria: 'Atlas 3D controls',
+      play: 'Resume',
+      pause: 'Pause',
+      autoOrbit: 'Auto-orbit globe',
+      toggleSecondaryRoutes: 'Show or hide secondary routes',
+      secondaryRoutes: 'Secondary routes',
+      toggleLogos: 'Show or hide logos',
+      aiLogos: 'AI logos',
+      zoomOut: 'Zoom out',
+      zoomIn: 'Zoom in',
+      resetView: 'Reset view',
+      all: 'All',
+      allTooltip: 'View all 6 AI routes',
+      hint: 'Drag to rotate · Ctrl + scroll or +/− to zoom · Select a provider to inspect its route',
+      cities: {
+        beijing: 'Beijing',
+        hanoi: 'Hanoi',
+        hcm: 'Ho Chi Minh City'
+      }
+    },
+    coverflow: {
+      regionAria: '3D model showcase',
+      categories: {
+        all: 'All',
+        reasoning: 'Reasoning',
+        multimodal: 'Multimodal',
+        fast: 'High speed'
+      },
+      taglines: {
+        claude: 'Adaptive Thinking and long-horizon architecture coding with high cache hit rates.',
+        gpt: 'Flagship model supporting Codex, Responses WebSocket, and Ultra Fast service tier.',
+        geminiNeon: 'Native multimodal understanding for images/video with built-in Google Search.',
+        deepseek: 'Transparent chain-of-thought reasoning with optimized cost per million tokens.',
+        grok: 'Realtime context processing with image/video generation and remote compaction.',
+        geminiLite: 'Ultra-low latency for code completion, classification, and instant agent replies.'
+      },
+      copy: 'Copy',
+      copied: 'Copied',
+      prevAria: 'Previous model',
+      nextAria: 'Next model',
+      selectAria: 'Select {name}',
+      viewAllPricing: 'View full pricing'
+    }
+  },
+
   // Common
 }
