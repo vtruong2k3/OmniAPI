@@ -1,25 +1,25 @@
 <template>
   <div class="relative flex min-h-screen items-center justify-center overflow-x-hidden p-4 sm:p-6 lg:p-8">
-    <!-- Ambient Cyber Background -->
+    <!-- Ambient Soft Backdrop -->
     <div
-      class="pointer-events-none absolute inset-0 bg-gradient-to-br from-slate-50 via-teal-50/20 to-emerald-50/30 dark:from-dark-950 dark:via-dark-900 dark:to-dark-950 transition-colors duration-500"
+      class="pointer-events-none absolute inset-0 bg-gradient-to-br from-slate-200/90 via-slate-100 to-teal-100/55 dark:from-dark-950 dark:via-dark-900 dark:to-dark-950 transition-colors duration-500"
     ></div>
 
-    <!-- Glowing Background Orbs -->
+    <!-- Muted Ambient Orbs -->
     <div class="pointer-events-none absolute inset-0 overflow-hidden">
       <div
-        class="absolute -right-32 -top-32 h-96 w-96 rounded-full bg-primary-400/20 blur-3xl dark:bg-primary-500/15"
+        class="absolute -right-32 -top-32 h-96 w-96 rounded-full bg-teal-600/10 blur-3xl dark:bg-primary-500/15"
       ></div>
       <div
-        class="absolute -bottom-32 -left-32 h-96 w-96 rounded-full bg-emerald-400/20 blur-3xl dark:bg-emerald-500/15"
+        class="absolute -bottom-32 -left-32 h-96 w-96 rounded-full bg-emerald-700/10 blur-3xl dark:bg-emerald-500/15"
       ></div>
       <div
-        class="absolute left-1/2 top-1/2 h-[500px] w-[500px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-teal-300/15 blur-3xl dark:bg-teal-500/10"
+        class="absolute left-1/2 top-1/2 h-[500px] w-[500px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-slate-400/15 blur-3xl dark:bg-teal-500/10"
       ></div>
 
       <!-- Fine Grid Pattern -->
       <div
-        class="absolute inset-0 bg-[linear-gradient(rgba(20,184,166,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(20,184,166,0.03)_1px,transparent_1px)] bg-[size:56px_56px]"
+        class="absolute inset-0 bg-[linear-gradient(rgba(15,23,42,0.04)_1px,transparent_1px),linear-gradient(90deg,rgba(15,23,42,0.04)_1px,transparent_1px)] dark:bg-[linear-gradient(rgba(20,184,166,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(20,184,166,0.03)_1px,transparent_1px)] bg-[size:56px_56px]"
       ></div>
     </div>
 
@@ -27,7 +27,7 @@
     <div class="absolute top-4 left-4 right-4 sm:top-6 sm:left-6 sm:right-6 z-20 flex items-center justify-between pointer-events-auto">
       <router-link
         to="/home"
-        class="inline-flex items-center gap-2 rounded-xl border border-gray-200/80 bg-white/70 px-3.5 py-1.5 text-xs sm:text-sm font-medium text-gray-700 shadow-sm backdrop-blur-md transition-all hover:bg-white hover:text-primary-600 hover:shadow dark:border-dark-700/80 dark:bg-dark-900/70 dark:text-dark-200 dark:hover:bg-dark-800 dark:hover:text-primary-400"
+        class="inline-flex items-center gap-2 rounded-xl border border-slate-300/80 bg-slate-50/85 px-3.5 py-1.5 text-xs sm:text-sm font-medium text-slate-700 shadow-sm backdrop-blur-md transition-all hover:bg-white hover:text-primary-700 hover:shadow dark:border-dark-700/80 dark:bg-dark-900/70 dark:text-dark-200 dark:hover:bg-dark-800 dark:hover:text-primary-400"
       >
         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -37,7 +37,7 @@
 
       <div class="flex items-center gap-2">
         <!-- Site Brand Pill (Mobile only, on desktop it's in the sliding panel) -->
-        <div class="inline-flex items-center gap-2 rounded-xl border border-gray-200/70 bg-white/60 px-3 py-1.5 text-xs font-semibold text-gray-800 shadow-sm backdrop-blur-md dark:border-dark-700/70 dark:bg-dark-900/60 dark:text-dark-200 sm:hidden">
+        <div class="inline-flex items-center gap-2 rounded-xl border border-slate-300/80 bg-slate-50/85 px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-sm backdrop-blur-md dark:border-dark-700/70 dark:bg-dark-900/60 dark:text-dark-200 sm:hidden">
           <img :src="siteLogo || '/logo.svg'" alt="Logo" class="h-4 w-4 object-contain" />
           <span>{{ siteName }}</span>
         </div>
@@ -45,7 +45,7 @@
         <!-- Theme Toggle Button -->
         <button
           type="button"
-          class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200/80 bg-white/70 text-gray-600 shadow-sm backdrop-blur-md transition-all hover:bg-white hover:text-primary-600 dark:border-dark-700/80 dark:bg-dark-900/70 dark:text-dark-300 dark:hover:bg-dark-800 dark:hover:text-primary-400"
+          class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-300/80 bg-slate-50/85 text-slate-600 shadow-sm backdrop-blur-md transition-all hover:bg-white hover:text-primary-700 dark:border-dark-700/80 dark:bg-dark-900/70 dark:text-dark-300 dark:hover:bg-dark-800 dark:hover:text-primary-400"
           :title="isDark ? 'Chuyển sang chế độ sáng' : 'Chuyển sang chế độ tối'"
           @click="toggleTheme"
         >
@@ -99,7 +99,7 @@
       </AuthSlidingContainer>
 
       <!-- Copyright Footer -->
-      <div class="mt-8 text-center text-xs text-gray-400 dark:text-dark-500">
+      <div class="mt-8 text-center text-xs text-slate-500/90 dark:text-dark-500">
         &copy; {{ currentYear }} {{ siteName }}. All rights reserved.
       </div>
     </div>
@@ -149,7 +149,7 @@ function handleModeChange(mode: 'login' | 'register') {
 }
 
 // Theme state
-const isDark = ref(false)
+const isDark = ref(document.documentElement.classList.contains('dark'))
 
 function toggleTheme() {
   isDark.value = !isDark.value
@@ -159,16 +159,9 @@ function toggleTheme() {
 
 function initTheme() {
   const savedTheme = localStorage.getItem('theme')
-  if (
-    savedTheme === 'dark' ||
-    (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)
-  ) {
-    isDark.value = true
-    document.documentElement.classList.add('dark')
-  } else {
-    isDark.value = false
-    document.documentElement.classList.remove('dark')
-  }
+  const shouldUseDark = savedTheme !== 'light'
+  isDark.value = shouldUseDark
+  document.documentElement.classList.toggle('dark', shouldUseDark)
 }
 
 // Brand metadata

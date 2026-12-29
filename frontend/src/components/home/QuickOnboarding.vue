@@ -267,7 +267,7 @@ function triggerStreamSim() {
             <div class="mb-2.5 flex items-center justify-between text-[11px] text-gray-500 dark:text-gray-400">
               <span class="flex items-center gap-1.5 font-semibold text-gray-700 dark:text-gray-300">
                 <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                <span>Sub2API Security Key</span>
+                <span>OmniAPI Security Key</span>
               </span>
               <button
                 @click="generateNewKey"
@@ -348,7 +348,7 @@ function triggerStreamSim() {
             Cấu Hình Base URL
           </h3>
           <p class="text-sm leading-relaxed text-gray-600 dark:text-dark-300">
-            Trỏ biến môi trường hoặc endpoint trong Cursor, Claude Code, Cline hoặc Python về địa chỉ Sub2API Gateway.
+            Trỏ biến môi trường hoặc endpoint trong Cursor, Claude Code, Cline hoặc Python về địa chỉ OmniAPI Gateway.
           </p>
 
           <!-- Interactive Multi-IDE Tab Switcher -->
@@ -539,7 +539,7 @@ function triggerStreamSim() {
           Sẵn Sàng Nâng Tầm Năng Suất Lập Trình?
         </h3>
         <p class="mx-auto mt-4 max-w-2xl text-base text-gray-600 sm:text-lg dark:text-gray-300">
-          Bắt đầu với tài khoản dùng thử và trải nghiệm tốc độ phản hồi vượt bậc của hệ sinh thái Sub2API ngay hôm nay.
+          Bắt đầu với tài khoản dùng thử và trải nghiệm tốc độ phản hồi vượt bậc của hệ sinh thái OmniAPI ngay hôm nay.
         </p>
 
         <!-- CTA Magnetic Glowing Button -->

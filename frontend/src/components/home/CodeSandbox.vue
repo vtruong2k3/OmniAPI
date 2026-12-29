@@ -45,9 +45,9 @@ const tabs = computed<TabContent[]>(() => [
     badge: 'Pro / Team Quota',
     badgeColor: 'border-orange-500/30 text-orange-400 bg-orange-500/10',
     description: 'Chạy trực tiếp công cụ lập trình Claude Code mà không lo gián đoạn quota.',
-    code: `# 1. Cấu hình biến môi trường kết nối Sub2API
+    code: `# 1. Cấu hình biến môi trường kết nối OmniAPI
 export ANTHROPIC_BASE_URL="${effectiveBaseUrl.value}/v1"
-export ANTHROPIC_AUTH_TOKEN="sk-sub2api-your-key"
+export ANTHROPIC_AUTH_TOKEN="sk-omniapi-your-key"
 
 # 2. Bắt đầu làm việc với Claude 3.7 Sonnet Thinking
 claude -p "Phân tích và tối ưu hóa hiệu năng hàm này cho tôi"`
@@ -62,7 +62,7 @@ claude -p "Phân tích và tối ưu hóa hiệu năng hàm này cho tôi"`
     code: `// Cấu hình trong Settings -> Models -> OpenAI / Anthropic:
 {
   "api_endpoint": "${effectiveBaseUrl.value}/v1",
-  "api_key": "sk-sub2api-your-key",
+  "api_key": "sk-omniapi-your-key",
   "model_name": "claude-3-7-sonnet",
   "supports_prompt_caching": true,
   "sticky_session": "enabled"
@@ -80,12 +80,12 @@ claude -p "Phân tích và tối ưu hóa hiệu năng hàm này cho tôi"`
 # Tự động định tuyến sang Claude / GPT / Gemini
 client = OpenAI(
     base_url="${effectiveBaseUrl.value}/v1",
-    api_key="sk-sub2api-your-key"
+    api_key="sk-omniapi-your-key"
 )
 
 stream = client.chat.completions.create(
     model="claude-3-7-sonnet",
-    messages=[{"role": "user", "content": "Xin chào Sub2API!"}],
+    messages=[{"role": "user", "content": "Xin chào OmniAPI!"}],
     stream=True
 )
 
@@ -100,7 +100,7 @@ for chunk in stream:
     badgeColor: 'border-violet-500/30 text-violet-400 bg-violet-500/10',
     description: 'Tương thích cả 2 chuẩn /v1/messages (Anthropic) và /v1/chat/completions (OpenAI).',
     code: `curl -X POST "${effectiveBaseUrl.value}/v1/messages" \\
-  -H "Authorization: Bearer sk-sub2api-your-key" \\
+  -H "Authorization: Bearer sk-omniapi-your-key" \\
   -H "anthropic-version: 2023-06-01" \\
   -H "Content-Type: application/json" \\
   -d '{
@@ -140,11 +140,11 @@ function runSimulation() {
 
   const mockSteps = [
     `> [SYN] Gửi request đến ${effectiveBaseUrl.value}/v1/messages...`,
-    `> [RESOLVE] Kiểm tra auth key 'sk-sub2api...': Hợp lệ (Group: VIP, Balance: $48.50)`,
+    `> [RESOLVE] Kiểm tra auth key 'sk-omniapi...': Hợp lệ (Group: VIP, Balance: $48.50)`,
     `> [ROUTER] Sticky Session Active -> Ánh xạ vào Anthropic Upstream Account #2`,
     `> [STATUS] HTTP/1.1 200 OK • TTFT (Time-to-first-token): 24ms`,
     `data: {"model":"claude-3-7-sonnet","delta":{"text":"Chào bạn! "}}`,
-    `data: {"delta":{"text":"Tôi là mô hình AI được kết nối qua Sub2API Gateway."}}`,
+    `data: {"delta":{"text":"Tôi là mô hình AI được kết nối qua OmniAPI Gateway."}}`,
     `data: {"delta":{"text":" Ngữ cảnh hội thoại 1M token được lưu cache an toàn."}}`,
     `data: [DONE]`,
     `✔ [COMPLETED] 148 tokens • Prompt Cache Hit: 88% (Tiết kiệm $0.0034) • Failover: Ready`

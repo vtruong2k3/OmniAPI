@@ -2,8 +2,12 @@
   <div class="auth-sliding-wrapper">
     <!-- Desktop Dual-Panel Sliding Container (>= 768px) -->
     <div
-      class="auth-card-container hidden md:block bg-white/95 dark:bg-dark-900/95 text-gray-900 dark:text-white border border-gray-200/80 dark:border-white/10 shadow-2xl backdrop-blur-xl"
-      :class="{ 'is-active-register': modelValue }"
+      class="auth-card-container hidden md:block bg-slate-50/95 dark:bg-dark-900/95 text-slate-900 dark:text-white border border-slate-300/75 dark:border-white/10 shadow-[0_24px_60px_-15px_rgba(15,23,42,0.18)] dark:shadow-2xl backdrop-blur-xl"
+      :class="{
+        'is-active-register': modelValue,
+        'is-moving-to-register': animDirection === 'to-register',
+        'is-moving-to-login': animDirection === 'to-login'
+      }"
     >
       <!-- Form Panel Left: Sign In (Login) -->
       <div class="form-box-panel form-box-signin">
@@ -20,11 +24,11 @@
       </div>
 
       <!-- Sliding Overlay Curved Panel -->
-      <div class="toggle-overlay-container">
+      <div class="toggle-overlay-container" @animationend="handleOverlayAnimationEnd">
         <!-- Glow Backdrops inside overlay -->
         <div class="pointer-events-none absolute inset-0 overflow-hidden">
-          <div class="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-emerald-400/25 blur-3xl"></div>
-          <div class="absolute -bottom-20 -left-20 h-64 w-64 rounded-full bg-teal-300/20 blur-3xl"></div>
+          <div class="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-emerald-300/15 dark:bg-emerald-400/25 blur-3xl"></div>
+          <div class="absolute -bottom-20 -left-20 h-64 w-64 rounded-full bg-teal-200/10 dark:bg-teal-300/20 blur-3xl"></div>
           <div class="absolute inset-0 bg-[radial-gradient(#ffffff15_1px,transparent_1px)] [background-size:20px_20px] opacity-40"></div>
         </div>
 
@@ -32,7 +36,7 @@
         <div class="toggle-content-box toggle-content-left">
           <div class="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-white/10 p-3 shadow-inner backdrop-blur-md ring-1 ring-white/20">
             <slot name="logo">
-              <img src="/logo.svg" alt="Sub2API Logo" class="h-full w-full object-contain drop-shadow" />
+              <img src="/logo.svg" alt="OmniAPI Logo" class="h-full w-full object-contain drop-shadow" />
             </slot>
           </div>
           <h2 class="text-3xl font-extrabold tracking-tight text-white drop-shadow-sm">
@@ -57,7 +61,7 @@
         <div class="toggle-content-box toggle-content-right">
           <div class="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-white/10 p-3 shadow-inner backdrop-blur-md ring-1 ring-white/20">
             <slot name="logo">
-              <img src="/logo.svg" alt="Sub2API Logo" class="h-full w-full object-contain drop-shadow" />
+              <img src="/logo.svg" alt="OmniAPI Logo" class="h-full w-full object-contain drop-shadow" />
             </slot>
           </div>
           <h2 class="text-3xl font-extrabold tracking-tight text-white drop-shadow-sm">
@@ -111,7 +115,7 @@
       </div>
 
       <!-- Mobile Active Form Panel -->
-      <div class="card-glass rounded-2xl p-6 shadow-glass">
+      <div class="rounded-2xl border border-slate-300/75 bg-slate-50/95 p-6 shadow-[0_18px_40px_-15px_rgba(15,23,42,0.16)] backdrop-blur-xl dark:border-dark-700/50 dark:bg-dark-800/70 dark:shadow-glass">
         <div v-show="!modelValue" class="animate-fadeIn">
           <slot name="login" />
         </div>
@@ -124,6 +128,8 @@
 </template>
 
 <script setup lang="ts">
+import { ref, watch } from 'vue'
+
 interface Props {
   modelValue: boolean // true = register, false = login
   welcomeBackTitle?: string
@@ -136,11 +142,11 @@ interface Props {
   registerTabLabel?: string
 }
 
-withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<Props>(), {
   welcomeBackTitle: 'Welcome Back!',
   welcomeBackSubtitle: 'Already have an account? Sign in to access your API keys and services.',
   newHereTitle: 'Hello, Friend!',
-  newHereSubtitle: 'Enter your details and start your journey with Sub2API gateway today.',
+  newHereSubtitle: 'Enter your details and start your journey with OmniAPI gateway today.',
   loginButtonText: 'Sign In',
   registerButtonText: 'Create Account',
   loginTabLabel: 'Sign In',
@@ -151,6 +157,20 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: boolean): void
   (e: 'change', value: 'login' | 'register'): void
 }>()
+
+const animDirection = ref<'' | 'to-register' | 'to-login'>('')
+
+watch(
+  () => props.modelValue,
+  (isRegister, wasRegister) => {
+    if (isRegister === wasRegister) return
+    animDirection.value = isRegister ? 'to-register' : 'to-login'
+  }
+)
+
+function handleOverlayAnimationEnd() {
+  animDirection.value = ''
+}
 
 function emitToggle(isRegister: boolean) {
   emit('update:modelValue', isRegister)
@@ -175,6 +195,7 @@ function emitToggle(isRegister: boolean) {
   min-height: 660px;
   border-radius: 32px;
   overflow: hidden;
+  container-type: inline-size;
 }
 
 /* Form Box Panels (Left & Right halves) */
@@ -185,9 +206,6 @@ function emitToggle(isRegister: boolean) {
   height: 100%;
   display: flex;
   flex-direction: column;
-  transition: transform 0.65s cubic-bezier(0.65, 0, 0.35, 1),
-              opacity 0.4s cubic-bezier(0.65, 0, 0.35, 1),
-              visibility 0.65s;
   padding: 40px 48px;
   box-sizing: border-box;
 }
@@ -213,6 +231,27 @@ function emitToggle(isRegister: boolean) {
   border-radius: 9999px;
 }
 
+/* Softer matte inputs in light mode to avoid stark white glare */
+.auth-card-container :deep(.input) {
+  background-color: rgba(241, 245, 249, 0.72);
+  border-color: rgba(148, 163, 184, 0.45);
+}
+
+.auth-card-container :deep(.input:focus) {
+  background-color: #ffffff;
+  border-color: #0d9488;
+}
+
+.dark .auth-card-container :deep(.input) {
+  background-color: rgb(30 41 59);
+  border-color: rgb(71 85 105);
+}
+
+.dark .auth-card-container :deep(.input:focus) {
+  background-color: rgb(30 41 59);
+  border-color: #14b8a6;
+}
+
 /* Default (Login Mode) */
 .form-box-signin {
   left: 0;
@@ -220,6 +259,9 @@ function emitToggle(isRegister: boolean) {
   opacity: 1;
   visibility: visible;
   transform: translateX(0);
+  transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1) 0.32s,
+              opacity 0.36s ease-out 0.36s,
+              visibility 0s linear 0s;
 }
 
 .form-box-signup {
@@ -228,16 +270,22 @@ function emitToggle(isRegister: boolean) {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transform: translateX(-20%);
+  transform: translateX(28px);
+  transition: transform 0.38s ease-out,
+              opacity 0.2s ease-out,
+              visibility 0s linear 0.2s;
 }
 
 /* Active (Register Mode) */
 .auth-card-container.is-active-register .form-box-signin {
-  transform: translateX(100%);
+  transform: translateX(-28px);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
   z-index: 10;
+  transition: transform 0.38s ease-out,
+              opacity 0.2s ease-out,
+              visibility 0s linear 0.2s;
 }
 
 .auth-card-container.is-active-register .form-box-signup {
@@ -246,9 +294,12 @@ function emitToggle(isRegister: boolean) {
   visibility: visible;
   pointer-events: auto;
   z-index: 20;
+  transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1) 0.32s,
+              opacity 0.36s ease-out 0.36s,
+              visibility 0s linear 0s;
 }
 
-/* Sliding Overlay Container (With organic curved morph) */
+/* Sliding Overlay Container (Elastic stretch curtain morph) */
 .toggle-overlay-container {
   position: absolute;
   top: 0;
@@ -257,25 +308,80 @@ function emitToggle(isRegister: boolean) {
   height: 100%;
   overflow: hidden;
   z-index: 30;
-  background: linear-gradient(135deg, #0d9488 0%, #0f766e 45%, #042f2e 100%);
-  transition: transform 0.65s cubic-bezier(0.65, 0, 0.35, 1),
-              border-radius 0.65s cubic-bezier(0.65, 0, 0.35, 1);
+  background: linear-gradient(135deg, #0f766e 0%, #115e59 48%, #042f2e 100%);
   /* Organic curved edge facing left when positioned on right side */
   border-radius: 160px 0 0 100px;
-  box-shadow: 0 0 35px rgba(13, 148, 136, 0.35);
+  box-shadow: 0 0 28px rgba(15, 23, 42, 0.16);
+  will-change: left, width, border-radius;
 }
 
-/* When Register is active, slide overlay to left & invert the curve */
+.dark .toggle-overlay-container {
+  background: linear-gradient(135deg, #0d9488 0%, #0f766e 45%, #042f2e 100%);
+  box-shadow: 0 0 40px rgba(13, 148, 136, 0.38);
+}
+
+/* Resting Register state on left side with inverted curve */
 .auth-card-container.is-active-register .toggle-overlay-container {
-  transform: translateX(-100%);
+  left: 0%;
+  width: 50%;
   border-radius: 0 160px 100px 0;
 }
 
-/* Overlay Content Boxes */
+/* Elastic stretch animations when switching modes */
+.auth-card-container.is-moving-to-register .toggle-overlay-container {
+  animation: overlayStretchToLeft 0.82s forwards;
+}
+
+.auth-card-container.is-moving-to-login .toggle-overlay-container {
+  animation: overlayStretchToRight 0.82s forwards;
+}
+
+@keyframes overlayStretchToLeft {
+  0% {
+    left: 50%;
+    width: 50%;
+    border-radius: 160px 0 0 100px;
+    animation-timing-function: cubic-bezier(0.55, 0, 0.2, 1);
+  }
+  42% {
+    left: 0%;
+    width: 92%;
+    border-radius: 0 150px 115px 0;
+    animation-timing-function: cubic-bezier(0.25, 0.1, 0.25, 1);
+  }
+  100% {
+    left: 0%;
+    width: 50%;
+    border-radius: 0 160px 100px 0;
+  }
+}
+
+@keyframes overlayStretchToRight {
+  0% {
+    left: 0%;
+    width: 50%;
+    border-radius: 0 160px 100px 0;
+    animation-timing-function: cubic-bezier(0.55, 0, 0.2, 1);
+  }
+  42% {
+    left: 8%;
+    width: 92%;
+    border-radius: 150px 0 0 115px;
+    animation-timing-function: cubic-bezier(0.25, 0.1, 0.25, 1);
+  }
+  100% {
+    left: 50%;
+    width: 50%;
+    border-radius: 160px 0 0 100px;
+  }
+}
+
+/* Overlay Content Boxes (Fixed to half card width so text never stretches or clips mid-slide) */
 .toggle-content-box {
   position: absolute;
   top: 0;
-  width: 100%;
+  width: 50%;
+  width: 50cqw;
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -285,22 +391,23 @@ function emitToggle(isRegister: boolean) {
   text-align: center;
   color: #ffffff;
   box-sizing: border-box;
-  transition: transform 0.65s cubic-bezier(0.65, 0, 0.35, 1),
-              opacity 0.4s ease-in-out;
 }
 
 /* Left overlay content (shown when isRegister is true) */
 .toggle-content-left {
   left: 0;
-  transform: translateX(-200%);
+  transform: translateX(-28px);
   opacity: 0;
   pointer-events: none;
+  transition: transform 0.35s ease-out, opacity 0.18s ease-out;
 }
 
 .auth-card-container.is-active-register .toggle-content-left {
   transform: translateX(0);
   opacity: 1;
   pointer-events: auto;
+  transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.34s,
+              opacity 0.35s ease-out 0.36s;
 }
 
 /* Right overlay content (shown when isRegister is false) */
@@ -309,12 +416,30 @@ function emitToggle(isRegister: boolean) {
   transform: translateX(0);
   opacity: 1;
   pointer-events: auto;
+  transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.34s,
+              opacity 0.35s ease-out 0.36s;
 }
 
 .auth-card-container.is-active-register .toggle-content-right {
-  transform: translateX(200%);
+  transform: translateX(28px);
   opacity: 0;
   pointer-events: none;
+  transition: transform 0.35s ease-out, opacity 0.18s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-card-container.is-moving-to-register .toggle-overlay-container,
+  .auth-card-container.is-moving-to-login .toggle-overlay-container {
+    animation: none;
+  }
+
+  .form-box-signin,
+  .form-box-signup,
+  .toggle-content-left,
+  .toggle-content-right {
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
 }
 
 /* Ghost Pill Button on Overlay */
