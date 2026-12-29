@@ -30,22 +30,22 @@ func defaultLoginAgreementDocuments() []LoginAgreementDocument {
 	return []LoginAgreementDocument{
 		{
 			ID:        "terms",
-			Title:     "服务条款",
+			Title:     "Điều khoản dịch vụ",
 			ContentMD: "",
 		},
 		{
 			ID:        "usage-policy",
-			Title:     "使用政策",
+			Title:     "Chính sách sử dụng",
 			ContentMD: "",
 		},
 		{
 			ID:        "supported-regions",
-			Title:     "支持的国家和地区",
+			Title:     "Quốc gia và khu vực hỗ trợ",
 			ContentMD: "",
 		},
 		{
 			ID:        "service-specific-terms",
-			Title:     "服务特定条款",
+			Title:     "Điều khoản riêng của dịch vụ",
 			ContentMD: "",
 		},
 	}

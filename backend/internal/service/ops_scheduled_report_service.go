@@ -377,8 +377,11 @@ func (s *OpsScheduledReportService) runReport(ctx context.Context, report *opsSc
 			subjectName = opsScheduledReportLocalizedName(report, locale)
 		}
 		subjectPrefix := "[Ops Report]"
-		if strings.HasPrefix(strings.ToLower(locale), "zh") {
+		lowerLocale := strings.ToLower(strings.TrimSpace(locale))
+		if strings.HasPrefix(lowerLocale, "zh") {
 			subjectPrefix = "[运维报表]"
+		} else if strings.HasPrefix(lowerLocale, "vi") {
+			subjectPrefix = "[Báo cáo Ops]"
 		}
 		subject := fmt.Sprintf("%s %s", subjectPrefix, subjectName)
 		if err := s.emailService.SendEmail(ctx, addr, subject, content.html); err != nil {
@@ -447,26 +450,40 @@ func opsScheduledReportLocalizedName(report *opsScheduledReport, locale string) 
 	if report == nil {
 		return "Ops report"
 	}
-	chinese := strings.HasPrefix(strings.ToLower(strings.TrimSpace(locale)), "zh")
+	lowerLocale := strings.ToLower(strings.TrimSpace(locale))
+	chinese := strings.HasPrefix(lowerLocale, "zh")
+	vietnamese := strings.HasPrefix(lowerLocale, "vi")
 	switch strings.TrimSpace(report.ReportType) {
 	case "daily_summary":
 		if chinese {
 			return "日报"
+		}
+		if vietnamese {
+			return "Báo cáo ngày"
 		}
 		return "Daily summary"
 	case "weekly_summary":
 		if chinese {
 			return "周报"
 		}
+		if vietnamese {
+			return "Báo cáo tuần"
+		}
 		return "Weekly summary"
 	case "error_digest":
 		if chinese {
 			return "错误摘要"
 		}
+		if vietnamese {
+			return "Tóm tắt lỗi"
+		}
 		return "Error digest"
 	case "account_health":
 		if chinese {
 			return "账号健康"
+		}
+		if vietnamese {
+			return "Sức khỏe tài khoản"
 		}
 		return "Account health"
 	default:

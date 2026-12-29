@@ -951,18 +951,18 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 		if req.DingTalkConnectSyncDeptAttrKey == "" {
 			req.DingTalkConnectSyncDeptAttrKey = "dingtalk_department"
 		}
-		// 身份同步目标 attr 显示名称：trim + 空值 fallback 到默认中文名
+		// 身份同步目标 attr 显示名称：trim + 空值 fallback 到默认越文名
 		req.DingTalkConnectSyncCorpEmailAttrName = strings.TrimSpace(req.DingTalkConnectSyncCorpEmailAttrName)
 		if req.DingTalkConnectSyncCorpEmailAttrName == "" {
-			req.DingTalkConnectSyncCorpEmailAttrName = "钉钉企业邮箱"
+			req.DingTalkConnectSyncCorpEmailAttrName = "Email doanh nghiệp DingTalk"
 		}
 		req.DingTalkConnectSyncDisplayNameAttrName = strings.TrimSpace(req.DingTalkConnectSyncDisplayNameAttrName)
 		if req.DingTalkConnectSyncDisplayNameAttrName == "" {
-			req.DingTalkConnectSyncDisplayNameAttrName = "钉钉姓名"
+			req.DingTalkConnectSyncDisplayNameAttrName = "Tên DingTalk"
 		}
 		req.DingTalkConnectSyncDeptAttrName = strings.TrimSpace(req.DingTalkConnectSyncDeptAttrName)
 		if req.DingTalkConnectSyncDeptAttrName == "" {
-			req.DingTalkConnectSyncDeptAttrName = "钉钉部门"
+			req.DingTalkConnectSyncDeptAttrName = "Phòng ban DingTalk"
 		}
 	}
 

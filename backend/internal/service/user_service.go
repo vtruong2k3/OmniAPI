@@ -1301,7 +1301,7 @@ func (s *UserService) sendNotifyVerifyEmail(ctx context.Context, emailService *E
 			slog.Warn("template notification email verification failed; falling back to built-in body", "recipient_hash", notificationEmailHash(email), "err", err.Error())
 		}
 	}
-	subject := fmt.Sprintf("[%s] 通知邮箱验证码 / Notification Email Verification", siteName)
+	subject := fmt.Sprintf("[%s] Mã xác minh email thông báo / Notification Email Verification", siteName)
 	body := buildNotifyVerifyEmailBody(code, siteName)
 	return emailService.SendEmail(ctx, email, subject, body)
 }
@@ -1417,19 +1417,19 @@ const notifyVerifyEmailTemplate = `<!DOCTYPE html>
             <h1>%s</h1>
         </div>
         <div class="content">
-            <p style="font-size: 18px; color: #333;">通知邮箱验证码 / Notification Email Verification</p>
+            <p style="font-size: 18px; color: #333;">Mã xác minh email thông báo / Notification Email Verification</p>
             <div class="code">%s</div>
             <div class="info">
-                <p>您正在添加额外的通知邮箱，请输入此验证码完成验证。</p>
+                <p>Bạn đang thêm một email thông báo bổ sung. Vui lòng nhập mã này để xác minh.</p>
                 <p>You are adding an extra notification email. Please enter this code to verify.</p>
-                <p>此验证码将在 <strong>15 分钟</strong>后失效。</p>
+                <p>Mã này sẽ hết hạn sau <strong>15 phút</strong>.</p>
                 <p>This code will expire in <strong>15 minutes</strong>.</p>
-                <p>如果您没有请求此验证码，请忽略此邮件。</p>
+                <p>Nếu bạn không yêu cầu mã này, vui lòng bỏ qua email này.</p>
                 <p>If you did not request this code, please ignore this email.</p>
             </div>
         </div>
         <div class="footer">
-            <p>此邮件由系统自动发送，请勿回复。/ This is an automated message, please do not reply.</p>
+            <p>Đây là email tự động, vui lòng không trả lời. / This is an automated message, please do not reply.</p>
         </div>
     </div>
 </body>

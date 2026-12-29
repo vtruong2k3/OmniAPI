@@ -166,7 +166,7 @@ func TestCyberPolicyNoticeTemplateWrapsLongUpstreamMessages(t *testing.T) {
 	svc := NewNotificationEmailService(newNotificationEmailMemorySettingRepo(), nil)
 	longMessage := strings.Repeat("0123456789abcdef", 256)
 
-	for _, locale := range []string{"en", "zh"} {
+	for _, locale := range []string{"en", "zh", "vi"} {
 		preview, err := svc.PreviewTemplate(ctx, NotificationEmailPreviewInput{
 			Event:  NotificationEmailEventCyberPolicyNotice,
 			Locale: locale,
@@ -212,7 +212,7 @@ func TestOpsScheduledReportTemplateExposesEditableSummaryMetrics(t *testing.T) {
 		"report_tps_avg",
 	}
 
-	for _, locale := range []string{"en", "zh"} {
+	for _, locale := range []string{"en", "zh", "vi"} {
 		tmpl, err := svc.GetTemplate(ctx, NotificationEmailEventOpsScheduledReport, locale)
 		require.NoError(t, err)
 		for _, placeholder := range requiredPlaceholders {

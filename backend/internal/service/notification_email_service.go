@@ -42,6 +42,7 @@ const (
 	notificationEmailUnsubscribeSecretKey = "notification_email_unsubscribe_secret"
 	notificationEmailDefaultLocale        = "en"
 	notificationEmailLocaleChinese        = "zh"
+	notificationEmailLocaleVietnamese     = "vi"
 	notificationEmailMaxSubjectLength     = 200
 	notificationEmailMaxHTMLLength        = 30000
 	notificationEmailUnsubscribeTTL       = 365 * 24 * time.Hour
@@ -49,7 +50,7 @@ const (
 
 var (
 	notificationEmailPlaceholderPattern = regexp.MustCompile(`{{\s*([a-zA-Z][a-zA-Z0-9_]*)\s*}}`)
-	notificationEmailLocales            = []string{notificationEmailDefaultLocale, notificationEmailLocaleChinese}
+	notificationEmailLocales            = []string{notificationEmailDefaultLocale, notificationEmailLocaleChinese, notificationEmailLocaleVietnamese}
 	notificationEmailCommonPlaceholders = []string{"site_name", "recipient_name", "recipient_email"}
 	// Keep summary values separate so admins can rearrange or omit individual metrics in the template.
 	notificationEmailOpsSummaryPlaceholders = []string{
@@ -800,6 +801,9 @@ func normalizeNotificationLocale(raw string) string {
 	}
 	for _, part := range strings.Split(trimmed, ",") {
 		tag := strings.TrimSpace(strings.Split(part, ";")[0])
+		if strings.HasPrefix(tag, "vi") || tag == "vn" {
+			return notificationEmailLocaleVietnamese
+		}
 		if strings.HasPrefix(tag, "zh") || tag == "cn" {
 			return notificationEmailLocaleChinese
 		}
@@ -896,7 +900,57 @@ func isSafeNotificationEmailURL(raw string) bool {
 }
 
 func notificationEmailSampleVariables(locale string) map[string]string {
-	if normalizeNotificationLocale(locale) == notificationEmailLocaleChinese {
+	normalized := normalizeNotificationLocale(locale)
+	if normalized == notificationEmailLocaleVietnamese {
+		variables := map[string]string{
+			"site_name":           defaultSiteName,
+			"recipient_name":      "Nguyễn Văn A",
+			"recipient_email":     "user@example.com",
+			"verification_code":   "123456",
+			"expires_in_minutes":  "15",
+			"reset_url":           "https://example.com/reset-password?token=preview",
+			"subscription_group":  "Claude Pro",
+			"subscription_days":   "30",
+			"expiry_time":         "2026-06-18 12:00",
+			"days_remaining":      "3",
+			"current_balance":     "12.34",
+			"threshold":           "20.00",
+			"recharge_url":        "https://example.com/recharge",
+			"recharge_amount":     "50.00",
+			"order_id":            "1024",
+			"unsubscribe_url":     "https://example.com/unsubscribe",
+			"account_id":          "1001",
+			"account_name":        "openai-main",
+			"platform":            "openai",
+			"quota_dimension":     "Hạn mức ngày",
+			"quota_used":          "80.00",
+			"quota_limit":         "100.00",
+			"quota_remaining":     "20.00",
+			"quota_threshold":     "20%",
+			"triggered_at":        "2026-05-20 12:00:00",
+			"group_name":          "Nhóm mặc định",
+			"moderation_category": "violence",
+			"moderation_score":    "0.982",
+			"violation_count":     "2",
+			"ban_threshold":       "3",
+			"rule_name":           "Tỷ lệ lỗi cao",
+			"severity":            "critical",
+			"alert_status":        "firing",
+			"metric_type":         "error_rate",
+			"operator":            ">=",
+			"metric_value":        "12.50",
+			"threshold_value":     "10.00",
+			"alert_description":   "Tỷ lệ lỗi vượt ngưỡng trong 10 phút qua",
+			"report_name":         "Báo cáo ngày",
+			"report_type":         "daily_summary",
+			"report_start_time":   "2026-07-18T01:00:26Z",
+			"report_end_time":     "2026-07-19T01:00:26Z",
+			"report_html":         "<h2>Báo cáo ngày</h2><p>Lượt gọi: 2,374</p>",
+		}
+		addNotificationEmailOpsSummarySampleVariables(variables)
+		return variables
+	}
+	if normalized == notificationEmailLocaleChinese {
 		variables := map[string]string{
 			"site_name":           defaultSiteName,
 			"recipient_name":      "张三",
@@ -1174,6 +1228,15 @@ var notificationEmailOfficialTemplates = map[string]map[string]notificationEmail
 <p>验证码将在 <strong>{{expires_in_minutes}}</strong> 分钟后失效。</p>
 <p>如果不是您本人操作，请忽略此邮件。</p>`),
 		},
+		notificationEmailLocaleVietnamese: {
+			Subject: "[{{site_name}}] Mã xác minh email",
+			HTML: notificationEmailCardVi("#4f46e5", "Mã xác minh email", `
+<p>Xin chào {{recipient_name}},</p>
+<p>Mã xác minh của bạn là:</p>
+<p style="font-size: 32px; font-weight: 700; letter-spacing: 8px; text-align: center;">{{verification_code}}</p>
+<p>Mã này sẽ hết hạn sau <strong>{{expires_in_minutes}}</strong> phút.</p>
+<p>Nếu bạn không thực hiện yêu cầu này, hãy bỏ qua email này.</p>`),
+		},
 	},
 	NotificationEmailEventAuthPasswordReset: {
 		notificationEmailDefaultLocale: {
@@ -1196,6 +1259,16 @@ var notificationEmailOfficialTemplates = map[string]map[string]notificationEmail
 <p class="muted">如果按钮无法点击，请复制以下链接到浏览器中打开：<br>{{reset_url}}</p>
 <p>如果不是您本人操作，请忽略此邮件。</p>`),
 		},
+		notificationEmailLocaleVietnamese: {
+			Subject: "[{{site_name}}] Yêu cầu đặt lại mật khẩu",
+			HTML: notificationEmailCardVi("#7c3aed", "Đặt lại mật khẩu", `
+<p>Xin chào {{recipient_name}},</p>
+<p>Chúng tôi nhận được yêu cầu đặt lại mật khẩu cho tài khoản của bạn. Bấm nút bên dưới để tạo mật khẩu mới.</p>
+<p><a class="button" href="{{reset_url}}">Đặt lại mật khẩu</a></p>
+<p>Liên kết này sẽ hết hạn sau <strong>{{expires_in_minutes}}</strong> phút.</p>
+<p class="muted">Nếu nút không bấm được, hãy sao chép liên kết sau vào trình duyệt:<br>{{reset_url}}</p>
+<p>Nếu bạn không thực hiện yêu cầu này, bạn có thể bỏ qua email này.</p>`),
+		},
 	},
 	NotificationEmailEventNotificationEmailVerifyCode: {
 		notificationEmailDefaultLocale: {
@@ -1217,6 +1290,15 @@ var notificationEmailOfficialTemplates = map[string]map[string]notificationEmail
 <p>验证码将在 <strong>{{expires_in_minutes}}</strong> 分钟后失效。</p>
 <p>如果不是您本人操作，请忽略此邮件。</p>`),
 		},
+		notificationEmailLocaleVietnamese: {
+			Subject: "[{{site_name}}] Mã xác minh email thông báo",
+			HTML: notificationEmailCardVi("#0ea5e9", "Xác minh email thông báo", `
+<p>Xin chào {{recipient_name}},</p>
+<p>Bạn đang thêm địa chỉ này làm email nhận thông báo bổ sung. Nhập mã bên dưới để hoàn tất xác minh.</p>
+<p style="font-size: 32px; font-weight: 700; letter-spacing: 8px; text-align: center;">{{verification_code}}</p>
+<p>Mã này sẽ hết hạn sau <strong>{{expires_in_minutes}}</strong> phút.</p>
+<p>Nếu bạn không thực hiện thao tác này, hãy bỏ qua email này.</p>`),
+		},
 	},
 	NotificationEmailEventSubscriptionPurchaseSuccess: {
 		notificationEmailDefaultLocale: {
@@ -1235,6 +1317,14 @@ var notificationEmailOfficialTemplates = map[string]map[string]notificationEmail
 <p>到期时间：<strong>{{expiry_time}}</strong></p>
 <p>订单号：{{order_id}}</p>`),
 		},
+		notificationEmailLocaleVietnamese: {
+			Subject: "[{{site_name}}] Đăng ký gói thuê bao thành công",
+			HTML: notificationEmailCardVi("#2563eb", "Đã kích hoạt gói thuê bao", `
+<p>Xin chào {{recipient_name}},</p>
+<p>Gói thuê bao <strong>{{subscription_group}}</strong> của bạn đã được kích hoạt với thời hạn <strong>{{subscription_days}}</strong> ngày.</p>
+<p>Thời điểm hết hạn: <strong>{{expiry_time}}</strong></p>
+<p>Mã đơn hàng: {{order_id}}</p>`),
+		},
 	},
 	NotificationEmailEventSubscriptionExpiryReminder: {
 		notificationEmailDefaultLocale: {
@@ -1252,6 +1342,14 @@ var notificationEmailOfficialTemplates = map[string]map[string]notificationEmail
 <p>您的 <strong>{{subscription_group}}</strong> 订阅将在 <strong>{{days_remaining}}</strong> 天后到期。</p>
 <p>到期时间：<strong>{{expiry_time}}</strong></p>
 <p class="muted"><a href="{{unsubscribe_url}}">退订此类订阅提醒</a></p>`),
+		},
+		notificationEmailLocaleVietnamese: {
+			Subject: "[{{site_name}}] Gói thuê bao sẽ hết hạn sau {{days_remaining}} ngày",
+			HTML: notificationEmailCardVi("#f97316", "Nhắc hết hạn gói thuê bao", `
+<p>Xin chào {{recipient_name}},</p>
+<p>Gói thuê bao <strong>{{subscription_group}}</strong> của bạn sẽ hết hạn sau <strong>{{days_remaining}}</strong> ngày.</p>
+<p>Thời điểm hết hạn: <strong>{{expiry_time}}</strong></p>
+<p class="muted"><a href="{{unsubscribe_url}}">Hủy đăng ký loại nhắc nhở này</a></p>`),
 		},
 	},
 	NotificationEmailEventBalanceLow: {
@@ -1273,6 +1371,15 @@ var notificationEmailOfficialTemplates = map[string]map[string]notificationEmail
 <p><a class="button" href="{{recharge_url}}">立即充值</a></p>
 <p class="muted"><a href="{{unsubscribe_url}}">退订此类余额提醒</a></p>`),
 		},
+		notificationEmailLocaleVietnamese: {
+			Subject: "[{{site_name}}] Cảnh báo số dư thấp",
+			HTML: notificationEmailCardVi("#d97706", "Cảnh báo số dư thấp", `
+<p>Xin chào {{recipient_name}},</p>
+<p>Số dư hiện tại của bạn là <strong>${{current_balance}}</strong>, thấp hơn ngưỡng cảnh báo <strong>${{threshold}}</strong>.</p>
+<p>Vui lòng nạp thêm để tránh gián đoạn dịch vụ.</p>
+<p><a class="button" href="{{recharge_url}}">Nạp tiền ngay</a></p>
+<p class="muted"><a href="{{unsubscribe_url}}">Hủy đăng ký cảnh báo số dư này</a></p>`),
+		},
 	},
 	NotificationEmailEventBalanceRechargeSuccess: {
 		notificationEmailDefaultLocale: {
@@ -1290,6 +1397,14 @@ var notificationEmailOfficialTemplates = map[string]map[string]notificationEmail
 <p>您的余额充值 <strong>${{recharge_amount}}</strong> 已完成。</p>
 <p>当前余额：<strong>${{current_balance}}</strong></p>
 			<p>订单号：{{order_id}}</p>`),
+		},
+		notificationEmailLocaleVietnamese: {
+			Subject: "[{{site_name}}] Nạp tiền thành công",
+			HTML: notificationEmailCardVi("#16a34a", "Nạp tiền thành công", `
+<p>Xin chào {{recipient_name}},</p>
+<p>Giao dịch nạp <strong>${{recharge_amount}}</strong> vào tài khoản đã hoàn tất.</p>
+<p>Số dư hiện tại: <strong>${{current_balance}}</strong></p>
+<p>Mã đơn hàng: {{order_id}}</p>`),
 		},
 	},
 	NotificationEmailEventAccountQuotaAlert: {
@@ -1317,6 +1432,19 @@ var notificationEmailOfficialTemplates = map[string]map[string]notificationEmail
   <tr><td>已用 / 限额</td><td>{{quota_used}} / {{quota_limit}}</td></tr>
   <tr><td>剩余额度</td><td>{{quota_remaining}}</td></tr>
   <tr><td>告警阈值</td><td>{{quota_threshold}}</td></tr>
+</table>`),
+		},
+		notificationEmailLocaleVietnamese: {
+			Subject: "[{{site_name}}] Cảnh báo hạn mức tài khoản - {{account_name}}",
+			HTML: notificationEmailCardVi("#dc2626", "Cảnh báo hạn mức tài khoản", `
+<p>Tài khoản upstream <strong>{{account_name}}</strong> đã vượt ngưỡng cảnh báo hạn mức được cấu hình.</p>
+<table style="width:100%;border-collapse:collapse;">
+  <tr><td>ID tài khoản</td><td>{{account_id}}</td></tr>
+  <tr><td>Nền tảng</td><td>{{platform}}</td></tr>
+  <tr><td>Chu kỳ</td><td>{{quota_dimension}}</td></tr>
+  <tr><td>Đã dùng / Giới hạn</td><td>{{quota_used}} / {{quota_limit}}</td></tr>
+  <tr><td>Còn lại</td><td>{{quota_remaining}}</td></tr>
+  <tr><td>Ngưỡng cảnh báo</td><td>{{quota_threshold}}</td></tr>
 </table>`),
 		},
 	},
@@ -1347,6 +1475,19 @@ var notificationEmailOfficialTemplates = map[string]map[string]notificationEmail
 </table>
 <p>请检查请求内容，避免后续服务受到影响。</p>`),
 		},
+		notificationEmailLocaleVietnamese: {
+			Subject: "[{{site_name}}] Thông báo kiểm soát rủi ro",
+			HTML: notificationEmailCardVi("#ef4444", "Thông báo kiểm soát rủi ro", `
+<p>Xin chào {{recipient_name}},</p>
+<p>Yêu cầu API của bạn đã kích hoạt quy tắc kiểm duyệt nội dung / kiểm soát rủi ro của hệ thống.</p>
+<table style="width:100%;border-collapse:collapse;">
+  <tr><td>Thời điểm</td><td>{{triggered_at}}</td></tr>
+  <tr><td>Nhóm</td><td>{{group_name}}</td></tr>
+  <tr><td>Danh mục / Điểm</td><td>{{moderation_category}} / {{moderation_score}}</td></tr>
+  <tr><td>Số lần vi phạm</td><td>{{violation_count}} / {{ban_threshold}}</td></tr>
+</table>
+<p>Vui lòng kiểm tra lại nội dung yêu cầu để tránh gián đoạn dịch vụ.</p>`),
+		},
 	},
 	NotificationEmailEventContentModerationDisabled: {
 		notificationEmailDefaultLocale: {
@@ -1374,6 +1515,19 @@ var notificationEmailOfficialTemplates = map[string]map[string]notificationEmail
   <tr><td>累计触发次数</td><td>{{violation_count}} / {{ban_threshold}}</td></tr>
 </table>
 <p>如需申诉或恢复账号，请联系平台管理员处理。</p>`),
+		},
+		notificationEmailLocaleVietnamese: {
+			Subject: "[{{site_name}}] Tài khoản đã bị tạm khóa",
+			HTML: notificationEmailCardVi("#b91c1c", "Tài khoản đã bị tạm khóa", `
+<p>Xin chào {{recipient_name}},</p>
+<p>Tài khoản của bạn đã nhiều lần vi phạm quy tắc kiểm duyệt nội dung / kiểm soát rủi ro và đã bị hệ thống tự động khóa.</p>
+<table style="width:100%;border-collapse:collapse;">
+  <tr><td>Thời điểm khóa</td><td>{{triggered_at}}</td></tr>
+  <tr><td>Nhóm</td><td>{{group_name}}</td></tr>
+  <tr><td>Danh mục / Điểm</td><td>{{moderation_category}} / {{moderation_score}}</td></tr>
+  <tr><td>Số lần vi phạm</td><td>{{violation_count}} / {{ban_threshold}}</td></tr>
+</table>
+<p>Nếu cần khiếu nại hoặc mở lại tài khoản, vui lòng liên hệ quản trị viên.</p>`),
 		},
 	},
 	NotificationEmailEventCyberPolicyNotice: {
@@ -1403,6 +1557,19 @@ var notificationEmailOfficialTemplates = map[string]map[string]notificationEmail
 </table>
 <p>如认为系误判，可调整请求措辞后重试，或申请获得授权的安全访问权限。</p>`),
 		},
+		notificationEmailLocaleVietnamese: {
+			Subject: "[{{site_name}}] Cảnh báo chính sách bảo mật",
+			HTML: notificationEmailCardVi("#ef4444", "Cảnh báo chính sách bảo mật", `
+<p>Xin chào {{recipient_name}},</p>
+<p>Yêu cầu của bạn đã bị nhà cung cấp upstream chặn theo chính sách an ninh mạng (cyber policy).</p>
+<table style="width:100%;border-collapse:collapse;table-layout:fixed;">
+  <tr><td style="width:128px;vertical-align:top;">Thời điểm</td><td style="overflow-wrap:anywhere;word-break:break-word;">{{triggered_at}}</td></tr>
+  <tr><td style="width:128px;vertical-align:top;">Mô hình</td><td style="overflow-wrap:anywhere;word-break:break-word;">{{model}}</td></tr>
+  <tr><td style="width:128px;vertical-align:top;">Nhóm</td><td style="overflow-wrap:anywhere;word-break:break-word;">{{group_name}}</td></tr>
+  <tr><td style="width:128px;vertical-align:top;">Phản hồi upstream</td><td style="overflow-wrap:anywhere;word-break:break-all;white-space:pre-wrap;">{{upstream_message}}</td></tr>
+</table>
+<p>Nếu cho rằng đây là nhầm lẫn, hãy diễn đạt lại yêu cầu rồi thử lại hoặc đăng ký quyền kiểm thử bảo mật được cấp phép.</p>`),
+		},
 	},
 	NotificationEmailEventOpsAlert: {
 		notificationEmailDefaultLocale: {
@@ -1425,6 +1592,16 @@ var notificationEmailOfficialTemplates = map[string]map[string]notificationEmail
 <p><strong>触发时间</strong>：{{triggered_at}}</p>
 <p><strong>说明</strong>：{{alert_description}}</p>`),
 		},
+		notificationEmailLocaleVietnamese: {
+			Subject: "[Cảnh báo Ops][{{severity}}] {{rule_name}}",
+			HTML: notificationEmailCardVi("#ea580c", "Cảnh báo vận hành", `
+<p><strong>Quy tắc</strong>: {{rule_name}}</p>
+<p><strong>Mức độ</strong>: {{severity}}</p>
+<p><strong>Trạng thái</strong>: {{alert_status}}</p>
+<p><strong>Chỉ số</strong>: {{metric_type}} {{operator}} {{metric_value}} (ngưỡng {{threshold_value}})</p>
+<p><strong>Thời điểm</strong>: {{triggered_at}}</p>
+<p><strong>Mô tả</strong>: {{alert_description}}</p>`),
+		},
 	},
 	NotificationEmailEventOpsScheduledReport: {
 		notificationEmailDefaultLocale: {
@@ -1435,11 +1612,111 @@ var notificationEmailOfficialTemplates = map[string]map[string]notificationEmail
 			Subject: "[运维报表] {{report_name}}",
 			HTML:    notificationEmailOpsScheduledReportTemplate(notificationEmailLocaleChinese),
 		},
+		notificationEmailLocaleVietnamese: {
+			Subject: "[Báo cáo Ops] {{report_name}}",
+			HTML:    notificationEmailOpsScheduledReportTemplate(notificationEmailLocaleVietnamese),
+		},
 	},
 }
 
 func notificationEmailOpsScheduledReportTemplate(locale string) string {
-	if normalizeNotificationLocale(locale) == notificationEmailLocaleChinese {
+	normalized := normalizeNotificationLocale(locale)
+	if normalized == notificationEmailLocaleVietnamese {
+		return `<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body { margin: 0; padding: 24px 12px; background: #f4f6f8; color: #1f2937; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    .container { width: 100%; max-width: 680px; margin: 0 auto; background: #ffffff; border: 1px solid #dfe7ea; border-radius: 8px; overflow: hidden; }
+    .header { padding: 28px 32px 24px; background: #0f766e; color: #ffffff; }
+    .eyebrow { margin: 0 0 8px; color: #ccfbf1; font-size: 12px; font-weight: 700; letter-spacing: 0; text-transform: uppercase; }
+    h1 { margin: 0; font-size: 26px; line-height: 1.3; }
+    .header p { margin: 8px 0 0; color: #e6fffb; font-size: 14px; }
+    .content { padding: 28px 32px 32px; }
+    .meta { width: 100%; margin: 0 0 20px; border-collapse: collapse; background: #f8fafc; border: 1px solid #e2e8f0; }
+    .meta td { padding: 10px 12px; border-bottom: 1px solid #e2e8f0; font-size: 13px; vertical-align: top; }
+    .meta tr:last-child td { border-bottom: 0; }
+    .meta-label { width: 132px; color: #64748b; font-weight: 600; }
+    .section-title { margin: 28px 0 12px; color: #0f172a; font-size: 16px; line-height: 1.4; }
+    .metric-grid { width: 100%; border-collapse: separate; border-spacing: 8px; margin: -8px; }
+    .metric-cell { width: 50%; padding: 14px 16px; border: 1px solid #e2e8f0; background: #ffffff; vertical-align: top; }
+    .metric-label { display: block; color: #64748b; font-size: 12px; line-height: 1.4; }
+    .metric-value { display: block; margin-top: 6px; color: #0f172a; font-size: 20px; font-weight: 700; line-height: 1.2; }
+    .metric-value.good { color: #15803d; }
+    .metric-value.alert { color: #b91c1c; }
+    .detail { width: 100%; border-collapse: collapse; }
+    .detail td { padding: 10px 12px; border-bottom: 1px solid #e2e8f0; font-size: 13px; }
+    .detail td:first-child { width: 56%; color: #475569; }
+    .detail td:last-child { color: #0f172a; font-weight: 600; text-align: right; }
+    .report-detail { margin-top: 28px; }
+    .report-detail:empty { display: none; }
+    .footer { padding: 18px 32px; background: #f8fafc; border-top: 1px solid #e2e8f0; color: #64748b; font-size: 12px; line-height: 1.6; }
+    @media only screen and (max-width: 620px) {
+      body { padding: 0; }
+      .container { border: 0; border-radius: 0; }
+      .header, .content, .footer { padding-left: 20px; padding-right: 20px; }
+      .metric-grid, .metric-grid tbody, .metric-grid tr, .metric-cell { display: block; width: 100% !important; box-sizing: border-box; }
+      .metric-cell { margin: 8px 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <p class="eyebrow">Báo cáo vận hành</p>
+      <h1>{{report_name}}</h1>
+      <p>Tổng quan hoạt động của {{site_name}}</p>
+    </div>
+    <div class="content">
+      <table class="meta" role="presentation">
+        <tr><td class="meta-label">Báo cáo</td><td>{{report_name}}</td></tr>
+        <tr><td class="meta-label">Loại</td><td>{{report_type}}</td></tr>
+        <tr><td class="meta-label">Chu kỳ thống kê</td><td>{{report_start_time}} đến {{report_end_time}} (UTC)</td></tr>
+      </table>
+
+      <div style="display: {{report_summary_display}};">
+      <h2 class="section-title">Tổng quan yêu cầu</h2>
+      <table class="metric-grid" role="presentation"><tr>
+        <td class="metric-cell"><span class="metric-label">Tổng yêu cầu</span><span class="metric-value">{{report_total_requests}}</span></td>
+        <td class="metric-cell"><span class="metric-label">Yêu cầu thành công</span><span class="metric-value good">{{report_success_count}}</span></td>
+      </tr><tr>
+        <td class="metric-cell"><span class="metric-label">Lỗi SLA</span><span class="metric-value alert">{{report_sla_error_count}}</span></td>
+        <td class="metric-cell"><span class="metric-label">Giới hạn nghiệp vụ</span><span class="metric-value">{{report_business_limited_count}}</span></td>
+      </tr></table>
+
+      <h2 class="section-title">Độ tin cậy</h2>
+      <table class="detail" role="presentation">
+        <tr><td>SLA</td><td>{{report_sla}}</td></tr>
+        <tr><td>Tỷ lệ lỗi</td><td>{{report_error_rate}}</td></tr>
+        <tr><td>Tỷ lệ lỗi upstream (không gồm 429 / 529)</td><td>{{report_upstream_error_rate}}</td></tr>
+        <tr><td>Lỗi upstream (không gồm 429 / 529)</td><td>{{report_upstream_error_count_excl_429_529}}</td></tr>
+        <tr><td>Upstream 429 / 529</td><td>{{report_upstream_429_count}} / {{report_upstream_529_count}}</td></tr>
+      </table>
+
+      <h2 class="section-title">Độ trễ</h2>
+      <table class="detail" role="presentation">
+        <tr><td>Độ trễ yêu cầu p50 / p99</td><td>{{report_latency_p50}} / {{report_latency_p99}}</td></tr>
+        <tr><td>TTFT p50 / p99</td><td>{{report_ttft_p50}} / {{report_ttft_p99}}</td></tr>
+      </table>
+
+      <h2 class="section-title">Thông lượng</h2>
+      <table class="detail" role="presentation">
+        <tr><td>Token tiêu thụ</td><td>{{report_tokens}}</td></tr>
+        <tr><td>QPS (hiện tại / đỉnh / trung bình)</td><td>{{report_qps_current}} / {{report_qps_peak}} / {{report_qps_avg}}</td></tr>
+        <tr><td>TPS (hiện tại / đỉnh / trung bình)</td><td>{{report_tps_current}} / {{report_tps_peak}} / {{report_tps_avg}}</td></tr>
+      </table>
+
+      </div>
+      <div class="report-detail" style="display: {{report_detail_display}};">{{report_html}}</div>
+    </div>
+    <div class="footer">Email này được gửi tự động từ {{site_name}}. Vui lòng không trả lời trực tiếp.</div>
+  </div>
+</body>
+</html>`
+	}
+	if normalized == notificationEmailLocaleChinese {
 		return `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -1631,6 +1908,14 @@ func notificationEmailOpsScheduledReportTemplate(locale string) string {
 }
 
 func notificationEmailCard(accent, title, content string) string {
+	return notificationEmailCardWithFooter(accent, title, content, "This email was sent by {{site_name}}. Please do not reply directly.")
+}
+
+func notificationEmailCardVi(accent, title, content string) string {
+	return notificationEmailCardWithFooter(accent, title, content, "Email này được gửi tự động từ {{site_name}}. Vui lòng không trả lời trực tiếp.")
+}
+
+func notificationEmailCardWithFooter(accent, title, content, footer string) string {
 	return `<!DOCTYPE html>
 <html>
 <head>
@@ -1651,7 +1936,7 @@ func notificationEmailCard(accent, title, content string) string {
   <div class="container">
     <div class="header"><h1>` + title + `</h1></div>
     <div class="content">` + content + `</div>
-    <div class="footer">This email was sent by {{site_name}}. Please do not reply directly.</div>
+    <div class="footer">` + footer + `</div>
   </div>
 </body>
 </html>`

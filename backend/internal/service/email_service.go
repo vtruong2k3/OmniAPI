@@ -371,8 +371,8 @@ func (s *EmailService) SendVerifyCode(ctx context.Context, email, siteName strin
 		slog.Warn("failed to send templated verification email, falling back to legacy template", "recipient_hash", notificationEmailHash(email), "error", err)
 	}
 
-	// 构建邮件内容
-	subject := fmt.Sprintf("[%s] Email Verification Code", siteName)
+	// Build email content (legacy fallback when templated email fails)
+	subject := fmt.Sprintf("[%s] Mã xác minh email / Email Verification Code", siteName)
 	body := s.buildVerifyCodeEmailBody(code, siteName)
 
 	// 发送邮件
@@ -540,8 +540,8 @@ func (s *EmailService) SendPasswordResetEmail(ctx context.Context, email, siteNa
 		slog.Warn("failed to send templated password reset email, falling back to legacy template", "recipient_hash", notificationEmailHash(email), "error", err)
 	}
 
-	// Build email content
-	subject := fmt.Sprintf("[%s] 密码重置请求", siteName)
+	// Build email content (legacy fallback when templated email fails)
+	subject := fmt.Sprintf("[%s] Đặt lại mật khẩu / Password Reset / 密码重置请求", siteName)
 	body := s.buildPasswordResetEmailBody(fullResetURL, siteName)
 
 	// Send email

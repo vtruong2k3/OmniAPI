@@ -5163,8 +5163,8 @@ func buildCyberPolicyOpsErrorEntry(meta cyberPolicyOpsErrorMeta, mark *service.C
 	return entry
 }
 
-// 双语单串：网关客户端面向中英用户，且本错误无 i18n 协商通道。
-const cyberSessionBlockedClientMsg = "该会话已被网络安全策略屏蔽，请开启新会话 / This session is blocked by cyber-security policy, please start a new session"
+// Trilingual single string: gateway clients serve Vietnamese/English/Chinese users and this error has no i18n negotiation channel.
+const cyberSessionBlockedClientMsg = "Phiên này đã bị chặn bởi chính sách an ninh mạng, vui lòng mở phiên mới / This session is blocked by cyber-security policy, please start a new session / 该会话已被网络安全策略屏蔽，请开启新会话"
 
 // buildCyberSessionBlockedOpsEntry builds the ops_error_logs entry for a request
 // rejected locally by the cyber session block (F5a). Distinct error_type from

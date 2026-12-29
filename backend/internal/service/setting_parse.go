@@ -598,13 +598,13 @@ func (s *SettingService) parseSettings(settings map[string]string) *SystemSettin
 		}
 	}
 
-	// 身份同步目标 attr 显示名称（DB 空 → fallback 默认中文）
+	// 身份同步目标 attr 显示名称（DB 空 → fallback 默认越文）
 	result.DingTalkConnectSyncCorpEmailAttrName = strings.TrimSpace(settings[SettingKeyDingTalkConnectSyncCorpEmailAttrName])
 	if result.DingTalkConnectSyncCorpEmailAttrName == "" {
 		if v := strings.TrimSpace(dingTalkBase.SyncCorpEmailAttrName); v != "" {
 			result.DingTalkConnectSyncCorpEmailAttrName = v
 		} else {
-			result.DingTalkConnectSyncCorpEmailAttrName = "钉钉企业邮箱"
+			result.DingTalkConnectSyncCorpEmailAttrName = "Email doanh nghiệp DingTalk"
 		}
 	}
 	result.DingTalkConnectSyncDisplayNameAttrName = strings.TrimSpace(settings[SettingKeyDingTalkConnectSyncDisplayNameAttrName])
@@ -612,7 +612,7 @@ func (s *SettingService) parseSettings(settings map[string]string) *SystemSettin
 		if v := strings.TrimSpace(dingTalkBase.SyncDisplayNameAttrName); v != "" {
 			result.DingTalkConnectSyncDisplayNameAttrName = v
 		} else {
-			result.DingTalkConnectSyncDisplayNameAttrName = "钉钉姓名"
+			result.DingTalkConnectSyncDisplayNameAttrName = "Tên DingTalk"
 		}
 	}
 	result.DingTalkConnectSyncDeptAttrName = strings.TrimSpace(settings[SettingKeyDingTalkConnectSyncDeptAttrName])
@@ -620,7 +620,7 @@ func (s *SettingService) parseSettings(settings map[string]string) *SystemSettin
 		if v := strings.TrimSpace(dingTalkBase.SyncDeptAttrName); v != "" {
 			result.DingTalkConnectSyncDeptAttrName = v
 		} else {
-			result.DingTalkConnectSyncDeptAttrName = "钉钉部门"
+			result.DingTalkConnectSyncDeptAttrName = "Phòng ban DingTalk"
 		}
 	}
 
