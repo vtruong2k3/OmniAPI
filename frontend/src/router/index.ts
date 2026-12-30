@@ -54,9 +54,20 @@ const routes: RouteRecordRaw[] = [
     path: '/home-demo-2',
     name: 'HomeDemo2',
     component: () => import('@/views/HomeDemo2View.vue'),
+    props: { variant: 'demo2' },
     meta: {
       requiresAuth: false,
       title: 'Atlas 3D Demo 2'
+    }
+  },
+  {
+    path: '/home-demo-3',
+    name: 'HomeDemo3',
+    component: () => import('@/views/HomeDemo2View.vue'),
+    props: { variant: 'demo3' },
+    meta: {
+      requiresAuth: false,
+      title: 'Atlas 3D Demo 3'
     }
   },
   {

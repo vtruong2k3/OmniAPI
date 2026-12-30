@@ -2,6 +2,7 @@
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ATLAS_GEO_B64 } from './atlasGeo'
+import RelaySatellite3D from '@/components/home-demo-3/RelaySatellite3D.vue'
 
 const { t } = useI18n()
 
@@ -9,15 +10,24 @@ const props = withDefaults(
   defineProps<{
     selectedRoute?: number
     hideProviderBar?: boolean
+    scrollyMode?: boolean
+    scrollProgress?: number
+    activePool?: 0 | 1 | 2
+    poolFault?: boolean
   }>(),
   {
     selectedRoute: -1,
     hideProviderBar: false,
+    scrollyMode: false,
+    scrollProgress: 0,
+    activePool: 0,
+    poolFault: false,
   }
 )
 
 const emit = defineEmits<{
   (e: 'update:selectedRoute', id: number): void
+  (e: 'update:activePool', idx: 0 | 1 | 2): void
 }>()
 
 type Vec3 = [number, number, number]
@@ -470,7 +480,21 @@ function buildAtlasScene() {
 // ==================== Reactive UI State ====================
 const rootRef = ref<HTMLElement | null>(null)
 const canvasRef = ref<HTMLCanvasElement | null>(null)
+const relaySatRef = ref<InstanceType<typeof RelaySatellite3D> | null>(null)
+const beaconElRefs = new Map<string, HTMLElement>()
 const webglFailed = ref(false)
+
+const HORIZON_BEACONS: ReadonlyArray<{ id: string; name: string; cityIdx: number; accent: string }> = [
+  { id: 'dubai', name: 'Dubai', cityIdx: 3, accent: '#5eead4' },
+  { id: 'delhi', name: 'Delhi', cityIdx: 17, accent: '#5eead4' },
+  { id: 'hanoi', name: 'Hà Nội', cityIdx: 6, accent: '#ffcf6e' },
+  { id: 'tokyo', name: 'Tokyo', cityIdx: 13, accent: '#5eead4' },
+]
+
+function setBeaconEl(id: string, el: unknown) {
+  if (el instanceof HTMLElement) beaconElRefs.set(id, el)
+  else beaconElRefs.delete(id)
+}
 
 const selectedId = ref(-1)
 const paused = ref(false)
@@ -550,14 +574,134 @@ function dragSpan(): number {
   return Math.max(1, Math.hypot(vals[0][0] - vals[1][0], vals[0][1] - vals[1][1]))
 }
 
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = clamp((x - edge0) / (edge1 - edge0 || 1), 0, 1)
+  return t * t * (3 - 2 * t)
+}
+
+function getEffectiveScroll(): number {
+  return props.scrollyMode ? clamp(props.scrollProgress, 0, 6.6) : 0
+}
+
+function getEffectiveAzEl() {
+  const sp = getEffectiveScroll()
+  const s1 = smoothstep(0, 1, clamp(sp, 0, 1))
+  // Map cache band (sp in [1, 3.4]) -> local progress cp in [0, 1]
+  const cp = clamp((sp - 1) / 2.4, 0, 1)
+  // 0.00 -> 0.26: glide globe cleanly to right side; 0.26 -> 0.42: hold SOLID & large!
+  // 0.42 -> 0.60: dissolve smoothly as the already-separating 7 glass layers fade in
+  const s2 = smoothstep(0, 0.26, cp)
+  const s3 = smoothstep(0.42, 0.6, cp)
+  // Stage 4 (sp in [3.85, 4.45]): fold glass layers away & reassemble into a complete centered globe
+  // Hold full intact globe through [4.45, 4.95], THEN zoom into horizon in Stage 5!
+  const s4 = props.scrollyMode ? smoothstep(3.85, 4.45, sp) : 0
+  // Stage 5 (sp in [4.95, 5.75]): zoom & tilt complete globe into panoramic #network horizon
+  const s5 = props.scrollyMode ? smoothstep(4.95, 5.75, sp) : 0
+  const globeAlpha = props.scrollyMode ? 1 - s3 + s3 * s4 : 1
+  const cacheAzOff = -s1 * (Math.PI * 2 + 0.25) - s2 * 1.15 - smoothstep(0.28, 0.6, cp) * 2.2
+  const wholeAzOff = -Math.PI * 4 - 0.14
+  const horizonAzOff = -Math.PI * 4 - 0.22
+  const cacheElOff = -s1 * 0.34 + s2 * 0.28
+  const wholeElOff = -0.22
+  const horizonElOff = -0.62
+  const azAfter3 = cacheAzOff + (wholeAzOff - cacheAzOff) * s4
+  const elAfter3 = cacheElOff + (wholeElOff - cacheElOff) * s4
+  return {
+    az: az + azAfter3 + (horizonAzOff - azAfter3) * s5,
+    el: el + elAfter3 + (horizonElOff - elAfter3) * s5,
+    ease: s1,
+    cacheArrive: s2,
+    dissolve: s3,
+    reassemble: s4,
+    horizon: s5,
+    globeAlpha,
+  }
+}
+
+function getBaseScale(effAz: number, s1: number, s2: number, s3: number, s4: number, s5: number) {
+  const fit = Math.min(W / 2.95, H / (2.66 + 0.41 * (1 - Math.cos(effAz)) * 0.5)) * zoom
+  if (!props.scrollyMode) return fit
+  const rollDip = 1 - 0.1 * Math.sin(s1 * Math.PI)
+  const satZoom = 1 - s1 * (cssW >= 1024 ? 0.12 : 0.24)
+  const stage12Scale = fit * rollDip * satZoom
+  // Stage 2: generous heroic globe size on right side before dissolving into 7 glass layers
+  const dockScale = fit * (cssW >= 1024 ? 0.78 : 0.62)
+  const docked = stage12Scale + (dockScale - stage12Scale) * s2
+  const stage3Scale = docked * (1 - s3 * 0.68)
+  if (s4 <= 0) return stage3Scale
+  // Stage 4: complete intact sphere at center before zooming into horizon
+  const wholeScale = fit * (cssW >= 1024 ? 0.94 : 0.8)
+  const stage4Scale = stage3Scale + (wholeScale - stage3Scale) * s4
+  if (s5 <= 0) return stage4Scale
+  // Stage 5: expand complete sphere into sweeping planetary horizon
+  const horizonScale = Math.max(W * 0.64, H * 0.92)
+  return stage4Scale + (horizonScale - stage4Scale) * s5
+}
+
 function updateFraming() {
+  const { ease: s1, cacheArrive: s2, dissolve: s3, reassemble: s4, horizon: s5 } = getEffectiveAzEl()
+  let x12: number
+  let y12: number
   if (cssW >= 1024) {
-    const offsetX = cssW >= 1680 ? 0.145 : cssW >= 1360 ? 0.17 : 0.19
-    centerX = W * (0.5 + offsetX)
-    centerY = H * 0.525
+    const heroOffX = cssW >= 1680 ? 0.145 : cssW >= 1360 ? 0.17 : 0.19
+    const routingOffX = cssW >= 1680 ? -0.19 : cssW >= 1360 ? -0.21 : -0.22
+    const offsetX = props.scrollyMode ? heroOffX + (routingOffX - heroOffX) * s1 : heroOffX
+    x12 = W * (0.5 + offsetX)
+    y12 = H * (0.525 - (props.scrollyMode ? s1 * 0.015 : 0))
   } else {
-    centerX = W * 0.5
-    centerY = H * 0.54
+    x12 = W * 0.5
+    y12 = H * (0.54 + (props.scrollyMode ? s1 * 0.14 : 0))
+  }
+  if (!props.scrollyMode || s2 <= 0) {
+    centerX = x12
+    centerY = y12
+    return
+  }
+  // Seat globe bottom rim right onto the top surface of Cache 01 (27.4% from bottom at desktop)
+  const cacheX = W * (cssW >= 1024 ? 0.64 : 0.5)
+  const cacheY = H * (cssW >= 1024 ? 0.51 : 0.47) - H * 0.08 * s3
+  const c3x = x12 + (cacheX - x12) * s2
+  const c3y = y12 + (cacheY - y12) * s2
+  if (s4 <= 0) {
+    centerX = c3x
+    centerY = c3y
+    return
+  }
+  // Stage 4: center the reassembled full sphere cleanly in the viewport
+  const wX = W * 0.5
+  const wY = H * 0.5
+  const c4x = c3x + (wX - c3x) * s4
+  const c4y = c3y + (wY - c3y) * s4
+  if (s5 <= 0) {
+    centerX = c4x
+    centerY = c4y
+    return
+  }
+  // Stage 5: drop center & zoom up into full-width horizon curve
+  const horizonScale = Math.max(W * 0.64, H * 0.92)
+  const hX = W * 0.5
+  const hY = H * (cssW >= 1024 ? 0.72 : 0.66) - horizonScale
+  centerX = c4x + (hX - c4x) * s5
+  centerY = c4y + (hY - c4y) * s5
+}
+
+function projectPoint(pos: Vec3, effAz: number, effEl: number, horizon = 0) {
+  const [a, b, c] = rotY(pos, effAz - 1.47)
+  const t = effEl + 0.348
+  const z = b * Math.sin(t) + c * Math.cos(t)
+  const j = b * Math.cos(t) - c * Math.sin(t)
+  const rzAng = -0.162 * (1 - horizon)
+  const u = a * Math.cos(rzAng) - j * Math.sin(rzAng)
+  const v = a * Math.sin(rzAng) + j * Math.cos(rzAng)
+  // Match pTerrain vertex shader radius (1.006) so beams hit the exact pixel center of each hub dot
+  const rMul = 1.006
+  return {
+    x: (centerX + u * rMul * scale) / pixel,
+    y: (H - centerY - v * rMul * scale) / pixel,
+    z,
+    nx: u,
+    ny: v,
+    nz: z,
   }
 }
 
@@ -587,6 +731,13 @@ function chooseProvider(i: number) {
   applySelection(next)
   emit('update:selectedRoute', next)
 }
+
+watch(
+  () => [props.scrollProgress, props.activePool, props.poolFault, props.scrollyMode],
+  () => {
+    dirty = true
+  }
+)
 
 watch(
   () => props.selectedRoute,
@@ -737,19 +888,88 @@ function u2f(name: string, x: number, y: number) {
 }
 
 function applyCam(p: WebGLProgram) {
+  const { az: effAz, el: effEl, globeAlpha, horizon } = getEffectiveAzEl()
   useProg(p)
   u2f('res', W, H)
   u2f('center', centerX, centerY)
   u1f('scale', scale)
   u1f('time', clock)
-  u1f('az', az)
-  u1f('el', el)
+  u1f('az', effAz)
+  u1f('el', effEl)
   u1f('choice', selectedId.value)
   u1f('spin', 0)
   u1f('ambient', ambientEnabled.value ? 1 : 0)
+  u1f('globeAlpha', globeAlpha)
+  u1f('horizon', horizon)
 }
 
-function renderFrame() {
+function updateHorizonBeacons(effAz: number, effEl: number, s4: number) {
+  if (!scene) return
+  const fade = smoothstep(0.55, 0.95, s4)
+  for (const b of HORIZON_BEACONS) {
+    const elNode = beaconElRefs.get(b.id)
+    if (!elNode) continue
+    if (fade <= 0.01) {
+      elNode.style.opacity = '0'
+      continue
+    }
+    const p = projectPoint(scene.place[b.cityIdx], effAz, effEl, s4)
+    const visible = p.z > 0.12 && p.x > 36 && p.x < cssW - 36 && p.y > cssH * 0.34 && p.y < cssH * 0.82
+    elNode.style.opacity = visible ? fade.toFixed(3) : '0'
+    elNode.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0) translate(-50%, -8px)`
+  }
+}
+
+const RELAY_HUBS: ReadonlyArray<{
+  id: 'hanoi' | 'delhi' | 'manila' | 'tokyo'
+  name: string
+  cityIdx: number
+}> = [
+  { id: 'hanoi', name: 'Hà Nội', cityIdx: 6 },
+  { id: 'delhi', name: 'Delhi', cityIdx: 17 },
+  { id: 'manila', name: 'Manila', cityIdx: 26 },
+  { id: 'tokyo', name: 'Tokyo', cityIdx: 13 },
+]
+
+function updateSatelliteTargets(
+  dt: number,
+  effAz: number,
+  effEl: number,
+  s1: number,
+  s2: number
+) {
+  if (!scene || !relaySatRef.value) return
+  const targets = RELAY_HUBS.map((h) => {
+    const p = projectPoint(scene!.place[h.cityIdx], effAz, effEl)
+    return {
+      id: h.id,
+      name: h.name,
+      x: p.x,
+      y: p.y,
+      z: p.z,
+      nx: p.nx,
+      ny: p.ny,
+      nz: p.nz,
+    }
+  })
+  // Smoothly retract satellite & beams early as globe heads toward the glass base plate
+  const satPresence = s1 * (1 - smoothstep(0, 0.45, s2))
+  relaySatRef.value.update({
+    width: cssW,
+    height: cssH,
+    globeCenterX: centerX / pixel,
+    globeCenterY: (H - centerY) / pixel,
+    globeRadius: scale / pixel,
+    targets,
+    progress: satPresence,
+    dt,
+    paused: paused.value,
+    activePool: props.activePool,
+    poolFault: props.poolFault,
+  })
+}
+
+function renderFrame(dt = 0.016) {
   const cv = canvasRef.value
   if (!gl || !cv || !scene || !pBg || !pStar || !pTerrain || !pTown || !pLine || !pInsignia || !pTower) return
   if (!starBuf || !dotBuf || !townBuf || !lineBuf || !sigBuf || !logoBuf || !placeFlat) return
@@ -758,8 +978,18 @@ function renderFrame() {
   H = cv.height
   if (W <= 0 || H <= 0) return
 
+  const {
+    az: effAz,
+    el: effEl,
+    ease: s1,
+    cacheArrive: s2,
+    dissolve: s3,
+    reassemble: s4,
+    horizon: s5,
+    globeAlpha,
+  } = getEffectiveAzEl()
+  scale = getBaseScale(effAz, s1, s2, s3, s4, s5)
   updateFraming()
-  scale = Math.min(W / 2.95, H / (2.66 + 0.41 * (1 - Math.cos(az)) * 0.5)) * zoom
 
   gl.viewport(0, 0, W, H)
   gl.clearColor(0.004, 0.016, 0.098, 1)
@@ -778,22 +1008,30 @@ function renderFrame() {
   gl.bindVertexArray(starBuf.vao)
   gl.drawArrays(gl.POINTS, 0, scene.stars.length / 4)
 
-  applyCam(pTerrain)
-  gl.bindVertexArray(dotBuf.vao)
-  gl.drawArrays(gl.POINTS, 0, scene.dots.length / 7)
+  if (globeAlpha > 0.01) {
+    applyCam(pTerrain)
+    gl.bindVertexArray(dotBuf.vao)
+    gl.drawArrays(gl.POINTS, 0, scene.dots.length / 7)
 
-  applyCam(pTown)
-  gl.bindVertexArray(townBuf.vao)
-  gl.drawArrays(gl.POINTS, 0, scene.townLights.length / 6)
+    applyCam(pTown)
+    gl.bindVertexArray(townBuf.vao)
+    gl.drawArrays(gl.POINTS, 0, scene.townLights.length / 6)
 
-  applyCam(pLine)
-  gl.bindVertexArray(lineBuf.vao)
-  gl.drawElements(gl.TRIANGLES, scene.idx.length, gl.UNSIGNED_INT, 0)
+    applyCam(pLine)
+    gl.bindVertexArray(lineBuf.vao)
+    gl.drawElements(gl.TRIANGLES, scene.idx.length, gl.UNSIGNED_INT, 0)
+  }
+
+  // Scrollytelling 3D OmniAPI-Relay.glb satellite beaming onto Asia-Pacific hubs
+  if (props.scrollyMode) {
+    updateSatelliteTargets(dt, effAz, effEl, s1, s2)
+    updateHorizonBeacons(effAz, effEl, s5)
+  }
 
   gl.depthMask(true)
   gl.disable(gl.BLEND)
 
-  if (showLogos.value) {
+  if (showLogos.value && s1 < 0.85) {
     applyCam(pInsignia)
     gl.bindVertexArray(sigBuf.vao)
     gl.drawArrays(gl.POINTS, 0, 6)
@@ -863,14 +1101,14 @@ function initGL(): boolean {
 
     const common = `
 uniform vec2 res, center;
-uniform float time, az, el, scale, choice, spin, ambient;
+uniform float time, az, el, scale, choice, spin, ambient, globeAlpha, horizon;
 const float pi = 3.14159265;
 float sat(float x){return clamp(x,0.,1.);}
 float sq(float x){return x*x;}
 mat3 rx(float a){float c=cos(a),s=sin(a);return mat3(1.,0.,0.,0.,c,s,0.,-s,c);}
 mat3 ry(float a){float c=cos(a),s=sin(a);return mat3(c,0.,-s,0.,1.,0.,s,0.,c);}
 mat3 rz(float a){float c=cos(a),s=sin(a);return mat3(c,s,0.,-s,c,0.,0.,0.,1.);}
-mat3 world(){return rz(-.162)*rx(.348+el+spin*.082*sin(time*.523599))*ry(az-1.47-spin*(time*.261799388-.54*sin(time*.261799388)));}
+mat3 world(){return rz(-.162*(1.-horizon))*rx(.348+el+spin*.082*sin(time*.523599))*ry(az-1.47-spin*(time*.261799388-.54*sin(time*.261799388)));}
 vec4 proj(vec3 p){return vec4((2.*scale*p.xy + (2.*center - res))/res, -p.z*.56, 1.);}
 float hash(vec2 p){vec3 q=fract(p.xyx*vec3(.1031,.103,.0973));q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec3 lightDir=normalize(vec3(-.63,.81,.29));
@@ -885,7 +1123,8 @@ out vec4 frag;
 void main(){
  vec2 p=(gl_FragCoord.xy-center)/scale;
  float r=length(p),l=dot(normalize(p),lightDir.xy);
- vec3 c=vec3(.004,.007,.022)+vec3(.005,.035,.103)*exp(-r*r*.61);
+ vec3 bgSpace=vec3(.004,.007,.022);
+ vec3 c=bgSpace+vec3(.005,.035,.103)*exp(-r*r*.61);
  vec3 sky=mix(vec3(.12,.07,.52),vec3(.012,.45,1.13),smoothstep(-1.,.65,l));
  float sunset=pow(sat(l),16.);
  float high=smoothstep(-.9,1.,l);
@@ -909,6 +1148,7 @@ void main(){
  c+=mix(vec3(.14,.24,.93),vec3(.48,.93,1.),high)*exp(-d*240.)*(.48+.64*high);
  c+=vec3(.75,.96,1.)*sunset*exp(-d*79.);
  c+=vec3(.039,.102,.19)*exp(-sq((p.x+.56)/.36)-sq((p.y-.793)/.157));
+ c=mix(bgSpace,c,globeAlpha);
  c+=(hash(gl_FragCoord.xy)-.5)*.009;
  frag=vec4(c,1.);
 }`
@@ -950,15 +1190,16 @@ void main(){
   c+=vec3(.11,.21,.16)*edge;
   c*=.51+attr.y*.42+.069*sin(125.*attr.y+time*1.570796);
   c*=.64+.36*smoothstep(.0,.33,z);
-  gl_PointSize=max(1.2,scale*(.00746+.00046*edge)*(.65+.36*sqrt(max(z,0.))));
+  gl_PointSize=max(1.2,scale*(.00746+.00046*edge)*(.65+.36*sqrt(max(z,0.)))*mix(1.,.46,horizon));
  }else{
   bool hub=id==6.,main=id<6.;
   bool on=choice<0.||abs(id-choice)<.1||hub;
   c=hub?vec3(1.,.66,.2):main?vec3(.49,.91,1.):vec3(.23,.67,1.);
   c*=on?1.:.14;
   if(!main&&!hub)c*=ambient*(choice<0.?.72:.21);
-  gl_PointSize=scale*(hub?.205:main?.124:.042);
+  gl_PointSize=scale*(hub?.205:main?.124:.042)*mix(1.,.52,horizon);
  }
+ c*=globeAlpha;
  info=vec3(attr.z,id,pulse);
  if(z<.002)gl_Position.x=4.;
 }`,
@@ -994,12 +1235,13 @@ void main(){
  vec3 p=world()*pos;vec3 dir=world()*tangent;
  vec2 across=vec2(-dir.y,dir.x)/max(length(dir.xy),.0001);
  float id=aux.z;
- float w=id<0.?.012:.027;
+ float w=(id<0.?.012:.027)*mix(1.,.48,horizon);
  p.xy+=across*aux.y*w;
  gl_Position=proj(p);gl_Position.z-=.0008;
  info=aux;c=tone;
  if(id<0.)c*=ambient*.64;
  if(choice>=0.)c*=abs(id-choice)<.1?1.55:id<0.?.125:.064;
+ c*=globeAlpha;
 }`,
       common +
         `
@@ -1034,10 +1276,10 @@ void main(){
  gl_Position.z-=.06;
  if(p.z<.02)gl_Position.x=4.;
  float a=attr.x*attr.x;
- gl_PointSize=max(2.,scale*(attr.z>.5?.071:.005+.011*a));
+ gl_PointSize=max(2.,scale*(attr.z>.5?.071:.005+.011*a)*mix(1.,.5,horizon));
  c=mix(vec3(.22,.63,1.),vec3(.88,.92,1.),attr.y);
  c*=attr.z>.5?.091:.73*a*(.86+.18*sin(time*2.0944+attr.y*15.));
- c*=smoothstep(0.,.34,p.z)*ambient*.84;
+ c*=smoothstep(0.,.34,p.z)*ambient*.84*globeAlpha;
 }`,
       `
 in vec3 c;out vec4 frag;
@@ -1240,15 +1482,16 @@ function tick(t: number) {
       el += (target[1] - el) * a
       dirty = true
       if (Math.abs(target[0] - az) + Math.abs(target[1] - el) < 0.0006) {
-        ;[az, el] = target
+        az = target[0]
+        el = target[1]
         target = null
       }
-    } else if (!paused.value && orbitEnabled.value && !drag.size) {
+    } else if (!paused.value && orbitEnabled.value && !drag.size && getEffectiveScroll() < 0.2) {
       az -= dt * 0.084
     }
     if (!paused.value) clock += dt
     if (dirty || (!paused.value && t - lastDraw >= 1000 / 62)) {
-      renderFrame()
+      renderFrame(dt)
       dirty = false
       lastDraw = t
     }
@@ -1348,10 +1591,39 @@ onBeforeUnmount(() => {
       <p>{{ t('homeV2.atlas.webglFallback') }}</p>
     </div>
 
+    <!-- Real 3D OmniAPI-Relay.glb satellite + single downlink beam to Hà Nội -->
+    <RelaySatellite3D v-if="scrollyMode && !webglFailed" ref="relaySatRef" />
+
+    <!-- Horizon region beacons pinned to exact 3D continent coordinates -->
+    <div v-if="scrollyMode && !webglFailed" class="pointer-events-none absolute inset-0 z-10 hidden md:block" aria-hidden="true">
+      <div
+        v-for="b in HORIZON_BEACONS"
+        :key="b.id"
+        :ref="(el) => setBeaconEl(b.id, el)"
+        class="absolute left-0 top-0 flex flex-col items-center transition-opacity duration-150 will-change-transform"
+        style="opacity: 0"
+      >
+        <span class="relative flex h-2.5 w-2.5">
+          <span
+            class="absolute inline-flex h-full w-full animate-ping rounded-full opacity-55"
+            :style="{ backgroundColor: b.accent }"
+          ></span>
+          <span
+            class="relative inline-flex h-2.5 w-2.5 rounded-full"
+            :style="{ backgroundColor: b.accent, boxShadow: `0 0 16px ${b.accent}` }"
+          ></span>
+        </span>
+        <span class="mt-2 whitespace-nowrap rounded-full border border-white/15 bg-[#060A0D]/75 px-2.5 py-0.5 font-mono text-[10px] tracking-wide text-[#E2EAEB] backdrop-blur-md">
+          {{ b.name }}
+        </span>
+      </div>
+    </div>
+
     <!-- Compact Interactive Atlas Controls anchored below the globe on desktop -->
     <div
       v-if="!webglFailed"
-      class="pointer-events-none absolute inset-x-3 z-20 flex flex-col items-center gap-2 lg:inset-x-auto lg:right-10 lg:items-end xl:right-16"
+      class="pointer-events-none absolute inset-x-3 z-20 flex flex-col items-center gap-2 transition-opacity duration-300 lg:inset-x-auto lg:right-10 lg:items-end xl:right-16"
+      :style="scrollyMode ? { opacity: Math.max(0, 1 - scrollProgress * 2.4), pointerEvents: scrollProgress > 0.35 ? 'none' : undefined } : undefined"
       :class="
         hideProviderBar
           ? 'bottom-5 sm:bottom-6 lg:bottom-7'
@@ -1562,5 +1834,45 @@ onBeforeUnmount(() => {
 .atlas-pill:focus-visible {
   outline: 2px solid #477df0;
   outline-offset: 2px;
+}
+
+.sat-laser-dash {
+  animation: satLaserFlow 0.7s linear infinite;
+}
+
+@keyframes satLaserFlow {
+  from {
+    stroke-dashoffset: 16;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.sat-ripple {
+  animation: satRipple 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.sat-ripple-2 {
+  animation-delay: 1.1s;
+}
+
+@keyframes satRipple {
+  0% {
+    transform: scale(0.22);
+    opacity: 0.75;
+  }
+  100% {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sat-ripple,
+  .sat-laser-dash {
+    animation: none !important;
+    opacity: 0.35;
+  }
 }
 </style>
