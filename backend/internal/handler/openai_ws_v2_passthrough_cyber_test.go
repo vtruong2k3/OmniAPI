@@ -213,7 +213,7 @@ func TestOpenAIResponsesWebSocketV2PassthroughCyberMarkIsConsumedAfterTurn(t *te
 	require.Equal(t, coderws.StatusPolicyViolation, closeErr.Code)
 	// closeOpenAIClientWS caps close reasons at 120 bytes; passthrough must expose
 	// the same client-visible prefix rather than dropping the close frame.
-	require.Equal(t, "该会话已被网络安全策略屏蔽，请开启新会话 / This session is blocked by cyber-security policy, please ", closeErr.Reason)
+	require.Equal(t, "Phiên này đã bị chặn bởi chính sách an ninh mạng, vui lòng mở phiên mới / This session is blocked by", closeErr.Reason)
 	select {
 	case <-harness.handlerDone:
 	case <-time.After(3 * time.Second):
