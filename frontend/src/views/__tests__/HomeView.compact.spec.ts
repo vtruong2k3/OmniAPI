@@ -51,6 +51,7 @@ function mountHome(settings: Record<string, unknown> = {}) {
         LocaleSwitcher: { template: '<div data-testid="locale-switcher" />' },
         Icon: { template: '<span data-testid="icon" />' },
         OmniAtlas3D: { template: '<div data-testid="omni-atlas-3d" />' },
+        CacheMorphStage: { template: '<div data-testid="cache-morph-stage" />' },
         ModelCoverflowGlass: { template: '<div data-testid="model-coverflow" />' },
       },
     },

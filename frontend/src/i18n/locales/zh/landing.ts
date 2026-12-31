@@ -378,7 +378,67 @@ export default {
       cities: {
         beijing: '北京',
         hanoi: '河内',
-        hcm: '胡志明市'
+        hcm: '胡志明市',
+        delhi: '德里',
+        manila: '马尼拉',
+        tokyo: '东京',
+        dubai: '迪拜',
+        sanFrancisco: '旧金山',
+        sydney: '悉尼',
+        johannesburg: '约翰内斯堡',
+        paris: '巴黎'
+      }
+    },
+    demo3: {
+      heroDescription: '向下滚动，跟随地球仪转动并查看 OmniAPI Relay 卫星向河内节点直连传输。',
+      heroSecondaryCta: '查看卫星传输',
+      satellite: {
+        eyebrow: '统一 AI 网关',
+        titleLine1: '一个 API Key。',
+        titleLine2: '连接所有模型。',
+        description: '将 Claude、OpenAI、Gemini 与 DeepSeek 账号汇聚到同一端点，直接接入 Claude Code、Cursor、Cline 或现有 SDK。',
+        ctaSecondary: '查看 3D 提示词缓存',
+        pillars: {
+          routing: {
+            title: '自动账号调度',
+            desc: '当某个账号触及限流或出现临时故障时，请求会自动切换至同组中仍有额度的可用账号。'
+          },
+          cache: {
+            title: '会话保持与 Prompt Cache 优化',
+            desc: 'Sticky Session 将长对话固定在同一上游账号，显著减少重复输入 token 成本。'
+          },
+          unified: {
+            title: '统一 API 标准与集中管控',
+            desc: '在一个控制台为 Claude Code、Cursor 和 Cline 发放 API Key、统计用量并限制开销。'
+          }
+        }
+      },
+      cacheMorph: {
+        eyebrow: 'Sticky Session & Prompt Cache',
+        cueNext: '继续向下滚动 ↓',
+        cueReassemble: '向下滚动聚合为全球网络 ↓',
+        beats: {
+          b1: {
+            title: '固定同一会话',
+            desc: '同一对话中的所有请求都会固定路由到对应的上游账号，避免中途丢失上下文。'
+          },
+          b2: {
+            title: '拆分重复上下文',
+            desc: '系统提示词、工具定义与项目文档会与你的最新提问清晰分离。'
+          },
+          b3: {
+            title: '复用 Prompt Cache',
+            desc: '在 Anthropic、Responses 与 Chat Completions 中保留 5 分钟或 1 小时缓存 TTL，直接读取已有上下文。'
+          },
+          b4: {
+            title: '更快响应，更低成本',
+            desc: '命中缓存的读取 token 成本约为原始输入的 10%，在 Claude Code、Cursor 和 Cline 中尤为明显。'
+          }
+        }
+      },
+      integrate: {
+        titleLine1: '只需替换一行',
+        titleHighlight: 'Base URL。'
       }
     },
     coverflow: {

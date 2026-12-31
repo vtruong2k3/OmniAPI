@@ -378,7 +378,67 @@ export default {
       cities: {
         beijing: 'Bắc Kinh',
         hanoi: 'Hà Nội',
-        hcm: 'TP. Hồ Chí Minh'
+        hcm: 'TP. Hồ Chí Minh',
+        delhi: 'Delhi',
+        manila: 'Manila',
+        tokyo: 'Tokyo',
+        dubai: 'Dubai',
+        sanFrancisco: 'San Francisco',
+        sydney: 'Sydney',
+        johannesburg: 'Johannesburg',
+        paris: 'Paris'
+      }
+    },
+    demo3: {
+      heroDescription: 'Cuộn xuống để xem địa cầu lăn theo và vệ tinh OmniAPI Relay truyền sóng trực tiếp xuống hub Hà Nội.',
+      heroSecondaryCta: 'Xem vệ tinh truyền sóng',
+      satellite: {
+        eyebrow: 'Cổng AI hợp nhất',
+        titleLine1: 'Một API Key.',
+        titleLine2: 'Kết nối mọi mô hình.',
+        description: 'Gom tài khoản Claude, OpenAI, Gemini và DeepSeek về cùng một endpoint — cắm thẳng vào Claude Code, Cursor, Cline hay SDK hiện có.',
+        ctaSecondary: 'Xem Prompt Cache 3D',
+        pillars: {
+          routing: {
+            title: 'Điều phối tài khoản tự động',
+            desc: 'Khi một tài khoản chạm giới hạn hoặc lỗi tạm thời, yêu cầu tự chuyển sang tài khoản còn hạn mức trong cùng nhóm.'
+          },
+          cache: {
+            title: 'Giữ phiên & tối ưu Prompt Cache',
+            desc: 'Sticky session giữ cố định hội thoại dài trên đúng upstream để giảm chi phí token đọc lặp.'
+          },
+          unified: {
+            title: 'Một chuẩn API, quản lý tập trung',
+            desc: 'Cấp API Key, theo dõi token và giới hạn chi phí cho Claude Code, Cursor, Cline ngay trên một dashboard.'
+          }
+        }
+      },
+      cacheMorph: {
+        eyebrow: 'Sticky Session & Prompt Cache',
+        cueNext: 'Cuộn xuống để xem tiếp ↓',
+        cueReassemble: 'Cuộn xuống để gom lại thành mạng lưới toàn cầu ↓',
+        beats: {
+          b1: {
+            title: 'Giữ cố định một phiên',
+            desc: 'Mọi lượt gọi trong cùng cuộc hội thoại được ghim về đúng tài khoản upstream, tránh mất ngữ cảnh giữa chừng.'
+          },
+          b2: {
+            title: 'Tách riêng phần lặp',
+            desc: 'System prompt, danh sách công cụ và tài liệu dự án được nhận diện tách biệt với câu hỏi mới nhất của bạn.'
+          },
+          b3: {
+            title: 'Tái sử dụng Prompt Cache',
+            desc: 'Bảo toàn TTL 5 phút hoặc 1 giờ trên Anthropic, Responses và Chat Completions để đọc lại ngữ cảnh sẵn có.'
+          },
+          b4: {
+            title: 'Nhanh hơn, tiết kiệm hơn',
+            desc: 'Phần token đọc lại từ cache chỉ tốn khoảng 10% giá input gốc — tối ưu rõ rệt cho Claude Code, Cursor và Cline.'
+          }
+        }
+      },
+      integrate: {
+        titleLine1: 'Thay đúng một dòng',
+        titleHighlight: 'Base URL.'
       }
     },
     coverflow: {

@@ -484,12 +484,12 @@ const relaySatRef = ref<InstanceType<typeof RelaySatellite3D> | null>(null)
 const beaconElRefs = new Map<string, HTMLElement>()
 const webglFailed = ref(false)
 
-const HORIZON_BEACONS: ReadonlyArray<{ id: string; name: string; cityIdx: number; accent: string }> = [
-  { id: 'dubai', name: 'Dubai', cityIdx: 3, accent: '#5eead4' },
-  { id: 'delhi', name: 'Delhi', cityIdx: 17, accent: '#5eead4' },
-  { id: 'hanoi', name: 'Hà Nội', cityIdx: 6, accent: '#ffcf6e' },
-  { id: 'tokyo', name: 'Tokyo', cityIdx: 13, accent: '#5eead4' },
-]
+const HORIZON_BEACONS = computed<ReadonlyArray<{ id: string; name: string; cityIdx: number; accent: string }>>(() => [
+  { id: 'dubai', name: t('homeV2.atlas.cities.dubai'), cityIdx: 3, accent: '#5eead4' },
+  { id: 'delhi', name: t('homeV2.atlas.cities.delhi'), cityIdx: 17, accent: '#5eead4' },
+  { id: 'hanoi', name: t('homeV2.atlas.cities.hanoi'), cityIdx: 6, accent: '#ffcf6e' },
+  { id: 'tokyo', name: t('homeV2.atlas.cities.tokyo'), cityIdx: 13, accent: '#5eead4' },
+])
 
 function setBeaconEl(id: string, el: unknown) {
   if (el instanceof HTMLElement) beaconElRefs.set(id, el)
@@ -906,7 +906,7 @@ function applyCam(p: WebGLProgram) {
 function updateHorizonBeacons(effAz: number, effEl: number, s4: number) {
   if (!scene) return
   const fade = smoothstep(0.55, 0.95, s4)
-  for (const b of HORIZON_BEACONS) {
+  for (const b of HORIZON_BEACONS.value) {
     const elNode = beaconElRefs.get(b.id)
     if (!elNode) continue
     if (fade <= 0.01) {
@@ -922,13 +922,13 @@ function updateHorizonBeacons(effAz: number, effEl: number, s4: number) {
 
 const RELAY_HUBS: ReadonlyArray<{
   id: 'hanoi' | 'delhi' | 'manila' | 'tokyo'
-  name: string
+  cityKey: 'hanoi' | 'delhi' | 'manila' | 'tokyo'
   cityIdx: number
 }> = [
-  { id: 'hanoi', name: 'Hà Nội', cityIdx: 6 },
-  { id: 'delhi', name: 'Delhi', cityIdx: 17 },
-  { id: 'manila', name: 'Manila', cityIdx: 26 },
-  { id: 'tokyo', name: 'Tokyo', cityIdx: 13 },
+  { id: 'hanoi', cityKey: 'hanoi', cityIdx: 6 },
+  { id: 'delhi', cityKey: 'delhi', cityIdx: 17 },
+  { id: 'manila', cityKey: 'manila', cityIdx: 26 },
+  { id: 'tokyo', cityKey: 'tokyo', cityIdx: 13 },
 ]
 
 function updateSatelliteTargets(
@@ -943,7 +943,7 @@ function updateSatelliteTargets(
     const p = projectPoint(scene!.place[h.cityIdx], effAz, effEl)
     return {
       id: h.id,
-      name: h.name,
+      name: t(`homeV2.atlas.cities.${h.cityKey}`),
       x: p.x,
       y: p.y,
       z: p.z,

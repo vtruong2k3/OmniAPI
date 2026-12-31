@@ -517,6 +517,7 @@ function update(s: RelayFrameState) {
     })
 
     if (lbl) {
+      lbl.name = tgt.name
       lbl.x = tgt.x
       lbl.y = tgt.y + (isPrimary ? 18 : 14)
       lbl.opacity = arrive * (spec.strong ? 1 : 0.88)

@@ -378,7 +378,67 @@ export default {
       cities: {
         beijing: 'Beijing',
         hanoi: 'Hanoi',
-        hcm: 'Ho Chi Minh City'
+        hcm: 'Ho Chi Minh City',
+        delhi: 'Delhi',
+        manila: 'Manila',
+        tokyo: 'Tokyo',
+        dubai: 'Dubai',
+        sanFrancisco: 'San Francisco',
+        sydney: 'Sydney',
+        johannesburg: 'Johannesburg',
+        paris: 'Paris'
+      }
+    },
+    demo3: {
+      heroDescription: 'Scroll down to follow the globe as the OmniAPI Relay satellite beams directly to the Hanoi hub.',
+      heroSecondaryCta: 'See satellite downlink',
+      satellite: {
+        eyebrow: 'Unified AI Gateway',
+        titleLine1: 'One API Key.',
+        titleLine2: 'Every model connected.',
+        description: 'Pool your Claude, OpenAI, Gemini, and DeepSeek accounts behind one endpoint — plug directly into Claude Code, Cursor, Cline, or your existing SDK.',
+        ctaSecondary: 'Explore 3D Prompt Cache',
+        pillars: {
+          routing: {
+            title: 'Automatic account routing',
+            desc: 'When an account hits rate limits or transient errors, requests seamlessly move to another healthy account in the same group.'
+          },
+          cache: {
+            title: 'Sticky sessions & Prompt Cache',
+            desc: 'Keep long conversations pinned to the same upstream account to cut repeated prompt token costs.'
+          },
+          unified: {
+            title: 'One API standard, centralized control',
+            desc: 'Issue API keys, track tokens, and set spend limits for Claude Code, Cursor, and Cline from one dashboard.'
+          }
+        }
+      },
+      cacheMorph: {
+        eyebrow: 'Sticky Session & Prompt Cache',
+        cueNext: 'Scroll to continue ↓',
+        cueReassemble: 'Scroll to reassemble into the global network ↓',
+        beats: {
+          b1: {
+            title: 'Pin each conversation',
+            desc: 'Every turn in a conversation stays routed to the same upstream account so context is never dropped mid-session.'
+          },
+          b2: {
+            title: 'Separate repeated context',
+            desc: 'System prompts, tool schemas, and project docs are cleanly separated from your latest user message.'
+          },
+          b3: {
+            title: 'Reuse Prompt Cache',
+            desc: 'Preserve 5-minute or 1-hour cache TTL across Anthropic, Responses, and Chat Completions to read warm context.'
+          },
+          b4: {
+            title: 'Faster, lower-cost replies',
+            desc: 'Cached read tokens cost roughly 10% of standard input pricing — delivering noticeable savings in Claude Code, Cursor, and Cline.'
+          }
+        }
+      },
+      integrate: {
+        titleLine1: 'Change one single',
+        titleHighlight: 'Base URL.'
       }
     },
     coverflow: {

@@ -7,6 +7,7 @@ import Icon from '@/components/icons/Icon.vue'
 import { sanitizeUrl } from '@/utils/url'
 import { FeatureFlags, isFeatureFlagEnabled } from '@/utils/featureFlags'
 import OmniAtlas3D from '@/components/home-demo-2/OmniAtlas3D.vue'
+import CacheMorphStage from '@/components/home-demo-3/CacheMorphStage.vue'
 import ModelCoverflowGlass from '@/components/home-demo/ModelCoverflowGlass.vue'
 
 const { t } = useI18n()
@@ -44,6 +45,7 @@ function initTheme() {
   isDark.value = shouldUseDark
   document.documentElement.classList.toggle('dark', shouldUseDark)
 }
+
 const apiBaseUrl = computed(() => {
   const configured = appStore.cachedPublicSettings?.api_base_url || appStore.apiBaseUrl || ''
   if (configured.trim()) return configured.trim().replace(/\/+$/, '')
@@ -62,47 +64,29 @@ const showModelPlazaEntry = computed(
 )
 const currentYear = computed(() => new Date().getFullYear())
 
-// ==================== Scroll & Pointer 3D Motion Rig ====================
+// ==================== Scroll Rig ====================
 const rootRef = ref<HTMLElement | null>(null)
 const navScrolled = ref(false)
-const pointerX = ref(0)
-const pointerY = ref(0)
 const scrollY = ref(0)
-const smoothPtrX = ref(0)
-const smoothPtrY = ref(0)
 const smoothScroll = ref(0)
 const prefersReducedMotion = ref(false)
-const isTouchDevice = ref(false)
 
 let motionRaf: number | null = null
 let revealObserver: IntersectionObserver | null = null
 let viewportHeight = 900
 
-function onPointerMove(e: PointerEvent) {
-  if (isTouchDevice.value || prefersReducedMotion.value) return
-  const vw = Math.max(window.innerWidth, 1)
-  const vh = Math.max(window.innerHeight, 1)
-  pointerX.value = (e.clientX / vw) * 2 - 1
-  pointerY.value = (e.clientY / vh) * 2 - 1
-}
-
-function onPointerLeaveWindow() {
-  pointerX.value = 0
-  pointerY.value = 0
-}
-
 function onScroll() {
   scrollY.value = window.scrollY || 0
   navScrolled.value = scrollY.value > 36
+  updateStackCards()
 }
 
 function onResize() {
   viewportHeight = Math.max(window.innerHeight, 1)
+  updateStackCards()
 }
 
 function tickMotion() {
-  smoothPtrX.value += (pointerX.value - smoothPtrX.value) * 0.065
-  smoothPtrY.value += (pointerY.value - smoothPtrY.value) * 0.065
   smoothScroll.value += (scrollY.value - smoothScroll.value) * 0.09
   motionRaf = requestAnimationFrame(tickMotion)
 }
@@ -112,139 +96,102 @@ const heroProgress = computed(() => Math.min(Math.max(smoothScroll.value / Math.
 const heroCopyStyle = computed(() => {
   if (prefersReducedMotion.value) return {}
   const ty = smoothScroll.value * 0.12
-  const opacity = Math.max(0, 1 - heroProgress.value * 0.92)
+  const opacity = Math.max(0, 1 - heroProgress.value * 1.15)
   return {
     transform: `translate3d(0, ${ty.toFixed(1)}px, 0)`,
     opacity: opacity.toFixed(3),
   }
 })
 
-const routingParallaxStyle = computed(() => {
-  if (prefersReducedMotion.value) return {}
-  const ry = smoothPtrX.value * 3.0
-  const rx = -smoothPtrY.value * 2.2
-  const ty = Math.max(-34, Math.min(34, (smoothScroll.value - viewportHeight * 0.95) * -0.05))
-  return {
-    transform: `perspective(1400px) translate3d(0, ${ty.toFixed(1)}px, 0) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`,
-  }
-})
-
-const cacheParallaxStyle = computed(() => {
-  if (prefersReducedMotion.value) return {}
-  const rx = -smoothPtrY.value * 2.6
-  const ty = Math.max(-45, Math.min(45, (smoothScroll.value - viewportHeight * 1.75) * -0.06))
-  return {
-    transform: `perspective(1400px) translate3d(0, ${ty.toFixed(1)}px, 0) rotateX(${rx.toFixed(2)}deg) scale(1.05)`,
-  }
-})
-
-const globeParallaxStyle = computed(() => {
-  if (prefersReducedMotion.value) return {}
-  const ty = Math.max(-50, Math.min(50, (smoothScroll.value - viewportHeight * 3.1) * -0.065))
-  return {
-    transform: `translate3d(0, ${ty.toFixed(1)}px, 0) scale(1.08)`,
-  }
-})
-
-// ==================== Provider Marquee ====================
-const ECOSYSTEM_LOGOS = [
-  { name: 'Claude', src: '/model-icons/claude.svg', mono: false },
-  { name: 'OpenAI', src: '/model-icons/openai.svg', mono: true },
-  { name: 'Gemini', src: '/model-icons/gemini.svg', mono: false },
-  { name: 'DeepSeek', src: '/model-icons/deepseek.svg', mono: false },
-  { name: 'Grok', src: '/model-icons/grok.svg', mono: true },
-  { name: 'Qwen', src: '/model-icons/qwen.svg', mono: false },
-  { name: 'Meta Llama', src: '/model-icons/meta.svg', mono: false },
-  { name: 'Mistral', src: '/model-icons/mistral.svg', mono: false },
-  { name: 'Perplexity', src: '/model-icons/perplexity.svg', mono: true },
-  { name: 'Cohere', src: '/model-icons/cohere.svg', mono: false },
-]
-
-// ==================== Chapter 2: Interactive Route Switch ====================
-const activeRouteMode = ref<'primary' | 'failover'>('primary')
-
-const routingPools = computed(() => {
-  const isFailover = activeRouteMode.value === 'failover'
-  return [
-    {
-      id: 'A-1',
-      name: 'Anthropic OAuth',
-      icon: '/model-icons/claude.svg',
-      mono: false,
-      latency: isFailover ? '429' : '18 ms',
-      load: isFailover ? 0 : 74,
-      status: isFailover ? t('homeV2.routing.statusIsolated') : t('homeV2.routing.statusActive'),
-      tone: isFailover ? 'muted' : 'active',
-      targetMode: 'primary' as const,
-    },
-    {
-      id: 'A-2',
-      name: 'OpenAI API Pool',
-      icon: '/model-icons/openai.svg',
-      mono: true,
-      latency: '22 ms',
-      load: isFailover ? 38 : 46,
-      status: t('homeV2.routing.statusReady'),
-      tone: 'idle',
-      targetMode: 'primary' as const,
-    },
-    {
-      id: 'B-1',
-      name: t('homeV2.routing.crossRegionBackup'),
-      icon: '/model-icons/gemini.svg',
-      mono: false,
-      latency: '27 ms',
-      load: isFailover ? 82 : 14,
-      status: isFailover ? t('homeV2.routing.statusHandling') : t('homeV2.routing.statusStandby'),
-      tone: isFailover ? 'failover' : 'idle',
-      targetMode: 'failover' as const,
-    },
-  ]
-})
-
-const routingOutcome = computed(() =>
-  activeRouteMode.value === 'primary'
-    ? t('homeV2.routing.outcomePrimary')
-    : t('homeV2.routing.outcomeFailover')
+// ==================== Scrollytelling Globe + Relay GLB + Cache Morph + Network Horizon ====================
+const atlasScrollProgress = computed(() =>
+  Math.min(Math.max(smoothScroll.value / Math.max(viewportHeight * 0.98, 1), 0), 6.6)
 )
 
-// ==================== Chapter 3: Interactive Cache Savings Slider ====================
-const contextTokensK = ref(400)
-const cacheHitPct = 80
-const estimatedMonthlyRequests = 1000
-const baseInputPricePerM = 5 // USD illustrative estimate
-const cachedMultiplier = 0.2
-
-const costWithoutCache = computed(() => {
-  const totalM = (contextTokensK.value / 1000) * estimatedMonthlyRequests
-  return totalM * baseInputPricePerM
+const cacheMorphProgress = computed(() => {
+  const sp = atlasScrollProgress.value
+  // Unfold 0 -> 1 over [1.0, 3.4], hold Beat 04 briefly, then fold cleanly back 1 -> 0 over [3.7, 4.28]
+  if (sp <= 3.7) return Math.min(Math.max((sp - 1.0) / 2.4, 0), 1)
+  return Math.min(Math.max(1 - (sp - 3.7) / 0.58, 0), 1)
 })
 
-const costWithCache = computed(() => {
-  const uncachedRatio = 1 - cacheHitPct / 100
-  const effectivePrice = baseInputPricePerM * (uncachedRatio + (cacheHitPct / 100) * cachedMultiplier)
-  const totalM = (contextTokensK.value / 1000) * estimatedMonthlyRequests
-  return totalM * effectivePrice
+const networkHorizonOpacity = computed(() => {
+  const tVal = Math.min(Math.max((atlasScrollProgress.value - 5.42) / 0.52, 0), 1)
+  return tVal * tVal * (3 - 2 * tVal)
 })
 
-const savingsPercent = computed(() => {
-  if (costWithoutCache.value <= 0) return 0
-  return Math.round(((costWithoutCache.value - costWithCache.value) / costWithoutCache.value) * 100)
+const CACHE_BEATS = computed(() => [
+  {
+    step: '01',
+    title: t('homeV2.demo3.cacheMorph.beats.b1.title'),
+    desc: t('homeV2.demo3.cacheMorph.beats.b1.desc'),
+    accent: '#4fffe8',
+  },
+  {
+    step: '02',
+    title: t('homeV2.demo3.cacheMorph.beats.b2.title'),
+    desc: t('homeV2.demo3.cacheMorph.beats.b2.desc'),
+    accent: '#5ab6ff',
+  },
+  {
+    step: '03',
+    title: t('homeV2.demo3.cacheMorph.beats.b3.title'),
+    desc: t('homeV2.demo3.cacheMorph.beats.b3.desc'),
+    accent: '#63d8ff',
+  },
+  {
+    step: '04',
+    title: t('homeV2.demo3.cacheMorph.beats.b4.title'),
+    desc: t('homeV2.demo3.cacheMorph.beats.b4.desc'),
+    accent: '#ffcf6e',
+  },
+])
+
+const activeCacheBeatIdx = computed(() => {
+  if (atlasScrollProgress.value > 3.4) return 3
+  const p = cacheMorphProgress.value
+  return p < 0.42 ? 0 : p < 0.58 ? 1 : p < 0.8 ? 2 : 3
 })
+const currentCacheBeat = computed(() => CACHE_BEATS.value[activeCacheBeatIdx.value])
 
-const formattedContextLabel = computed(() =>
-  contextTokensK.value >= 1000 ? `${(contextTokensK.value / 1000).toFixed(1)}M` : `${contextTokensK.value}K`
-)
+const PRODUCT_PILLARS = computed(() => [
+  {
+    key: 'routing',
+    title: t('homeV2.demo3.satellite.pillars.routing.title'),
+    desc: t('homeV2.demo3.satellite.pillars.routing.desc'),
+    accent: '#4fffe8',
+  },
+  {
+    key: 'cache',
+    title: t('homeV2.demo3.satellite.pillars.cache.title'),
+    desc: t('homeV2.demo3.satellite.pillars.cache.desc'),
+    accent: '#5ab6ff',
+  },
+  {
+    key: 'unified',
+    title: t('homeV2.demo3.satellite.pillars.unified.title'),
+    desc: t('homeV2.demo3.satellite.pillars.unified.desc'),
+    accent: '#b08cff',
+  },
+])
 
-// ==================== Chapter 5: Subtle Region Beacons ====================
-const REGION_BEACONS = [
-  { id: 'us', name: 'US-East', latency: '24ms', left: '22%', top: '58%' },
-  { id: 'eu', name: 'Frankfurt', latency: '31ms', left: '47%', top: '49%' },
-  { id: 'sg', name: 'Singapore', latency: '18ms', left: '72%', top: '63%' },
-  { id: 'jp', name: 'Tokyo', latency: '26ms', left: '81%', top: '53%' },
-]
+// ==================== Atlas Live Route Switcher (synced with 3D globe) ====================
+const selectedAtlasRoute = ref(-1)
 
-// ==================== Chapter 6: Floating Code Stage ====================
+const ATLAS_ROUTES = computed(() => [
+  { id: 4, name: 'OpenAI', city: t('homeV2.atlas.cities.sanFrancisco'), color: '#63ffe4', icon: '/model-icons/openai.svg', mono: true },
+  { id: 3, name: 'Anthropic', city: t('homeV2.atlas.cities.dubai'), color: '#ffd294', icon: '/model-icons/claude.svg', mono: false },
+  { id: 2, name: 'Google', city: t('homeV2.atlas.cities.sydney'), color: '#45caff', icon: '/model-icons/gemini.svg', mono: false },
+  { id: 0, name: 'DeepSeek', city: t('homeV2.atlas.cities.beijing'), color: '#6ce9ff', icon: '/model-icons/deepseek.svg', mono: false },
+  { id: 1, name: 'Meta', city: t('homeV2.atlas.cities.johannesburg'), color: '#a092ff', icon: '/model-icons/meta.svg', mono: false },
+  { id: 5, name: 'xAI', city: t('homeV2.atlas.cities.paris'), color: '#92b7ff', icon: '/model-icons/grok.svg', mono: true },
+])
+
+function selectAtlasRoute(id: number) {
+  selectedAtlasRoute.value = selectedAtlasRoute.value === id && id !== -1 ? -1 : id
+}
+
+// ==================== Sticky Stacking Integration Cards ====================
 const codeTabs = computed(() => [
   {
     id: 'claude-code',
@@ -299,28 +246,17 @@ for chunk in stream:
   },
 ])
 
-// ==================== Atlas Live Route Switcher (synced with 3D globe) ====================
-const selectedAtlasRoute = ref(-1)
-
-const ATLAS_ROUTES = computed(() => [
-  { id: 4, name: 'OpenAI', city: 'San Francisco', color: '#63ffe4', icon: '/model-icons/openai.svg', mono: true },
-  { id: 3, name: 'Anthropic', city: 'Dubai', color: '#ffd294', icon: '/model-icons/claude.svg', mono: false },
-  { id: 2, name: 'Google', city: 'Sydney', color: '#45caff', icon: '/model-icons/gemini.svg', mono: false },
-  { id: 0, name: 'DeepSeek', city: t('homeV2.atlas.cities.beijing'), color: '#6ce9ff', icon: '/model-icons/deepseek.svg', mono: false },
-  { id: 1, name: 'Meta', city: 'Johannesburg', color: '#a092ff', icon: '/model-icons/meta.svg', mono: false },
-  { id: 5, name: 'xAI', city: 'Paris', color: '#92b7ff', icon: '/model-icons/grok.svg', mono: true },
-])
-
-function selectAtlasRoute(id: number) {
-  selectedAtlasRoute.value = selectedAtlasRoute.value === id && id !== -1 ? -1 : id
-}
-
-const activeCodeTab = ref('claude-code')
-const codeCopied = ref(false)
+const copiedCardId = ref<string | null>(null)
+const activeStackIdx = ref(0)
 const integrateUrlCopied = ref(false)
 const isSimulating = ref(false)
 const simLines = ref<string[]>([])
+const simTabId = ref('claude-code')
 let simTimer: ReturnType<typeof setInterval> | null = null
+const stackCardRefs: Array<HTMLElement | null> = []
+const stackCardProgress = ref([0, 0, 0, 0])
+
+const STACK_ACCENTS = ['#4fffe8', '#5ab6ff', '#b08cff', '#ffcf6e'] as const
 
 const integrateBaseUrl = computed(() => `${apiBaseUrl.value}/v1`)
 
@@ -336,11 +272,39 @@ interface CodeToken {
   cls: string
 }
 
-const currentCodeSnippet = computed(
-  () => codeTabs.value.find((t) => t.id === activeCodeTab.value)?.code || ''
-)
+function setStackCardRef(idx: number, el: unknown) {
+  stackCardRefs[idx] = el instanceof HTMLElement ? el : null
+}
 
-const currentCodeMeta = computed(() => CODE_TAB_META[activeCodeTab.value] || 'code')
+function updateStackCards() {
+  if (typeof window === 'undefined' || window.innerWidth < 1024) {
+    stackCardProgress.value = [0, 0, 0, 0]
+    return
+  }
+  const vh = Math.max(window.innerHeight, 1)
+  let topActive = 0
+  const next = [0, 0, 0, 0]
+  for (let i = 0; i < 4; i++) {
+    const el = stackCardRefs[i]
+    if (!el) continue
+    const rect = el.getBoundingClientRect()
+    if (rect.top <= vh * 0.56) topActive = i
+    const nextEl = stackCardRefs[i + 1]
+    if (nextEl) {
+      const nRect = nextEl.getBoundingClientRect()
+      const start = vh * 0.88
+      const end = 112 + (i + 1) * 24
+      next[i] = Math.min(Math.max((start - nRect.top) / Math.max(start - end, 1), 0), 1)
+    }
+  }
+  stackCardProgress.value = next
+  activeStackIdx.value = topActive
+}
+
+function scrollToStackCard(idx: number) {
+  const el = stackCardRefs[idx]
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+}
 
 function tokenizeCodeLine(line: string): CodeToken[] {
   if (!line.length) return [{ text: ' ', cls: 'text-transparent' }]
@@ -371,10 +335,6 @@ function tokenizeCodeLine(line: string): CodeToken[] {
   return tokens
 }
 
-const highlightedCodeLines = computed(() =>
-  currentCodeSnippet.value.split('\n').map((line) => tokenizeCodeLine(line))
-)
-
 async function copyIntegrateBaseUrl() {
   try {
     await navigator.clipboard.writeText(integrateBaseUrl.value)
@@ -387,15 +347,15 @@ async function copyIntegrateBaseUrl() {
   }
 }
 
-async function copyCodeSnippet() {
+async function copyCardSnippet(id: string, code: string) {
   try {
-    await navigator.clipboard.writeText(currentCodeSnippet.value)
-    codeCopied.value = true
+    await navigator.clipboard.writeText(code)
+    copiedCardId.value = id
     setTimeout(() => {
-      codeCopied.value = false
+      if (copiedCardId.value === id) copiedCardId.value = null
     }, 1800)
   } catch {
-    codeCopied.value = false
+    copiedCardId.value = null
   }
 }
 
@@ -405,9 +365,10 @@ function getSimLineClass(line: string): string {
   return 'text-[#8DA0A6]'
 }
 
-function runStreamDemo() {
+function runStreamDemo(tabId: string) {
   if (isSimulating.value) return
   if (simTimer) clearInterval(simTimer)
+  simTabId.value = tabId
   isSimulating.value = true
   simLines.value = []
 
@@ -479,14 +440,11 @@ onMounted(() => {
   }
 
   prefersReducedMotion.value = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
-  isTouchDevice.value = window.matchMedia?.('(hover: none) and (pointer: coarse)').matches ?? false
   viewportHeight = Math.max(window.innerHeight, 1)
   scrollY.value = window.scrollY || 0
   smoothScroll.value = scrollY.value
   navScrolled.value = scrollY.value > 36
 
-  window.addEventListener('pointermove', onPointerMove, { passive: true })
-  document.addEventListener('pointerleave', onPointerLeaveWindow)
   window.addEventListener('scroll', onScroll, { passive: true })
   window.addEventListener('resize', onResize, { passive: true })
 
@@ -494,6 +452,7 @@ onMounted(() => {
     motionRaf = requestAnimationFrame(tickMotion)
   }
 
+  updateStackCards()
   setupScrollReveals()
 })
 
@@ -501,8 +460,6 @@ onBeforeUnmount(() => {
   if (motionRaf !== null) cancelAnimationFrame(motionRaf)
   if (simTimer) clearInterval(simTimer)
   revealObserver?.disconnect()
-  window.removeEventListener('pointermove', onPointerMove)
-  document.removeEventListener('pointerleave', onPointerLeaveWindow)
   window.removeEventListener('scroll', onScroll)
   window.removeEventListener('resize', onResize)
 })
@@ -600,7 +557,7 @@ onBeforeUnmount(() => {
     </footer>
   </div>
 
-  <!-- Default Home Page -->
+  <!-- Default Home Page (Demo 3 Scrollytelling) -->
   <div
     v-else
     ref="rootRef"
@@ -622,17 +579,17 @@ onBeforeUnmount(() => {
         <!-- Brand -->
         <router-link to="/home" class="flex shrink-0 items-center gap-3 group">
           <div class="flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl border border-white/15 bg-[#0C1419]/80 p-1.5 backdrop-blur-md transition-colors group-hover:border-primary-400/50">
-            <img :src="siteLogo || '/logo.svg'" alt="OmniAPI" class="h-full w-full object-contain" />
+            <img :src="siteLogo || '/logo.svg'" :alt="siteName" class="h-full w-full object-contain" />
           </div>
-          <span class="text-base font-semibold tracking-tight text-[#F1F5F4]">{{ siteName }}</span>
+          <span class="text-base font-semibold tracking-tight text-[#EEF4FC]">{{ siteName }}</span>
         </router-link>
 
         <!-- Chapter Links (Desktop) -->
         <div class="hidden items-center gap-7 text-xs font-medium tracking-wide text-[#93A3A8] lg:flex">
-          <a href="#routing" class="transition-colors hover:text-[#F1F5F4]">{{ t('homeV2.nav.routing') }}</a>
+          <a href="#satellite" class="transition-colors hover:text-[#F1F5F4]">{{ t('homeV2.nav.routing') }}</a>
           <a href="#cache" class="transition-colors hover:text-[#F1F5F4]">{{ t('homeV2.nav.cache') }}</a>
-          <a href="#models" class="transition-colors hover:text-[#F1F5F4]">{{ t('homeV2.nav.models') }}</a>
           <a href="#network" class="transition-colors hover:text-[#F1F5F4]">{{ t('homeV2.nav.network') }}</a>
+          <a href="#models" class="transition-colors hover:text-[#F1F5F4]">{{ t('homeV2.nav.models') }}</a>
           <a href="#integrate" class="transition-colors hover:text-[#F1F5F4]">{{ t('homeV2.nav.integrate') }}</a>
         </div>
 
@@ -657,452 +614,312 @@ onBeforeUnmount(() => {
     </header>
 
     <!-- ================================================================ -->
-    <!-- CHAPTER 1: FULL-BLEED 100vh ATLAS 3D HERO                        -->
+    <!-- SCROLLYTELLING SKY: GLOBE -> SATELLITE -> CACHE -> HORIZON       -->
     <!-- ================================================================ -->
-    <section class="relative flex min-h-screen w-full flex-col justify-between overflow-hidden bg-[#010419]">
-      <!-- Edge-to-edge interactive WebGL 2 OmniAPI Atlas 3D globe -->
-      <div class="absolute inset-0 overflow-hidden">
-        <OmniAtlas3D v-model:selected-route="selectedAtlasRoute" hide-provider-bar />
-        <!-- Atmospheric left fade for contrast (keeps globe crisp & draggable) -->
-        <div
-          class="pointer-events-none absolute inset-0"
-          style="background: linear-gradient(90deg, rgba(2,7,20,0.86) 0%, rgba(2,7,20,0.52) 34%, rgba(2,7,20,0.05) 56%, transparent 100%)"
-        ></div>
-        <div
-          class="pointer-events-none absolute inset-0"
-          style="background: linear-gradient(180deg, rgba(2,7,20,0.42) 0%, transparent 20%, transparent 78%, #060A0D 100%)"
-        ></div>
-      </div>
-
-      <!-- Spacer for fixed header -->
-      <div class="pointer-events-none h-20 shrink-0"></div>
-
-      <!-- Integrated Hero Copy + Live Interactive Atlas Route Matrix -->
-      <div
-        class="pointer-events-none relative z-10 my-auto w-full px-6 pt-6 pb-24 sm:px-10 sm:pb-20 lg:px-14 lg:py-10 xl:px-20 will-change-transform"
-        :style="heroCopyStyle"
-      >
-        <div class="atlas-hero-copy pointer-events-auto max-w-[540px]">
-          <h1
-            class="text-[clamp(2.35rem,3.9vw,3.6rem)] font-semibold leading-[1.09] tracking-[-0.035em] text-[#F1F5F4]"
-          >
-            {{ t('homeV2.hero.title') }}
-          </h1>
-
-          <p class="mt-4 max-w-[460px] text-[15px] leading-[1.68] text-[#9AAFB4]">
-            {{ t('homeV2.hero.description') }}
-          </p>
-
-          <div class="mt-7 flex flex-wrap items-center gap-5">
-            <router-link
-              :to="isAuthenticated ? dashboardPath : '/register'"
-              class="inline-flex items-center justify-center rounded-lg bg-primary-500 px-5 py-2.5 text-[13.5px] font-semibold text-[#031211] transition-colors duration-200 hover:bg-primary-400"
-            >
-              {{ isAuthenticated ? t('homeV2.hero.dashboardCta') : t('homeV2.hero.primaryCta') }}
-            </router-link>
-
-            <a
-              href="#routing"
-              class="group inline-flex items-center gap-1.5 text-[13.5px] font-medium text-[#C7D6D9] transition-colors duration-200 hover:text-primary-300"
-            >
-              <span>{{ t('homeV2.hero.secondaryCta') }}</span>
-              <span class="transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true">&rarr;</span>
-            </a>
-          </div>
-
-          <!-- Interactive 2×3 Live Route Switcher (bi-directionally synced with Atlas 3D globe) -->
-          <div class="mt-9 border-t border-white/10 pt-5">
-            <div class="mb-3 flex items-center justify-between gap-4">
-              <span class="font-mono text-[11px] tracking-wide text-[#7E949A]">
-                {{ t('homeV2.hero.routesLabel') }}
-              </span>
-              <button
-                type="button"
-                class="font-mono text-[11px] transition-colors"
-                :class="
-                  selectedAtlasRoute === -1
-                    ? 'text-primary-300'
-                    : 'text-[#7E949A] hover:text-[#F1F5F4]'
-                "
-                @click="selectAtlasRoute(-1)"
-              >
-                {{ selectedAtlasRoute === -1 ? t('homeV2.hero.viewingAll') : t('homeV2.hero.viewAll') }}
-              </button>
-            </div>
-
-            <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              <button
-                v-for="route in ATLAS_ROUTES"
-                :key="route.id"
-                type="button"
-                class="group flex flex-col items-start rounded-lg border px-3 py-2.5 text-left backdrop-blur-md transition-all duration-200"
-                :class="
-                  selectedAtlasRoute === route.id
-                    ? 'border-primary-400/70 bg-primary-500/15'
-                    : 'border-white/10 bg-[#060D17]/65 hover:border-white/25 hover:bg-[#0A1522]/80'
-                "
-                :aria-pressed="selectedAtlasRoute === route.id"
-                :title="`${t('homeV2.atlas.defaultOrigin')} → ${route.city}`"
-                @click="selectAtlasRoute(route.id)"
-              >
-                <div class="flex w-full items-center justify-between gap-2">
-                  <div class="flex min-w-0 items-center gap-2">
-                    <img
-                      :src="route.icon"
-                      :alt="route.name"
-                      class="h-4 w-4 shrink-0 object-contain opacity-90"
-                      :class="{ 'brightness-0 invert': route.mono }"
-                    />
-                    <span
-                      class="truncate text-[12.5px] font-medium transition-colors"
-                      :class="
-                        selectedAtlasRoute === route.id
-                          ? 'text-[#F1F5F4]'
-                          : 'text-[#D4E0E3] group-hover:text-white'
-                      "
-                    >
-                      {{ route.name }}
-                    </span>
-                  </div>
-                  <span
-                    class="h-1.5 w-1.5 shrink-0 rounded-full"
-                    :style="{ backgroundColor: route.color }"
-                    aria-hidden="true"
-                  ></span>
-                </div>
-                <span class="mt-1.5 font-mono text-[10.5px] text-[#7E949A]">
-                  {{ route.city }}
-                </span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ================================================================ -->
-    <!-- FULL-BLEED INFINITE PROVIDER MARQUEE                             -->
-    <!-- ================================================================ -->
-    <section id="ecosystem" class="relative w-full overflow-hidden border-y border-white/10 bg-[#080E12] py-7">
-      <div class="pointer-events-none absolute inset-y-0 left-0 z-10 w-24 bg-gradient-to-r from-[#080E12] to-transparent sm:w-44"></div>
-      <div class="pointer-events-none absolute inset-y-0 right-0 z-10 w-24 bg-gradient-to-l from-[#080E12] to-transparent sm:w-44"></div>
-
-      <div class="marquee-track flex w-max items-center gap-12 sm:gap-16">
-        <template v-for="loop in 2" :key="`loop-${loop}`">
-          <div
-            v-for="item in ECOSYSTEM_LOGOS"
-            :key="`${loop}-${item.name}`"
-            class="flex shrink-0 items-center gap-3 opacity-60 transition-opacity duration-300 hover:opacity-100"
-          >
-            <img
-              :src="item.src"
-              :alt="item.name"
-              class="h-6 w-6 object-contain"
-              :class="{ 'brightness-0 invert': item.mono }"
-            />
-            <span class="text-sm font-medium tracking-wide text-[#CBD5E1]">{{ item.name }}</span>
-          </div>
-        </template>
-      </div>
-    </section>
-
-    <!-- ================================================================ -->
-    <!-- CHAPTER 2: FULL-BLEED OPTICAL ROUTING MATRIX (Bleed-Left Photo)  -->
-    <!-- ================================================================ -->
-    <section id="routing" class="relative flex min-h-[760px] w-full items-center overflow-hidden bg-[#060A0D] py-20 lg:min-h-[860px]">
-      <!-- Subtle ambient optical backlight pool synced to Sticky / Failover mode -->
-      <div class="pointer-events-none absolute inset-0 overflow-hidden">
-        <div
-          class="absolute inset-0 transition-opacity duration-700"
-          :class="activeRouteMode === 'primary' ? 'opacity-100' : 'opacity-25'"
-          style="background: radial-gradient(circle at 31% 50%, rgba(20,184,166,0.28) 0%, rgba(15,118,110,0.11) 30%, transparent 62%)"
-        ></div>
-        <div
-          class="absolute inset-0 transition-opacity duration-700"
-          :class="activeRouteMode === 'failover' ? 'opacity-100' : 'opacity-0'"
-          style="background: radial-gradient(circle at 31% 50%, rgba(226,149,75,0.3) 0%, rgba(180,83,9,0.1) 30%, transparent 62%)"
-        ></div>
-
-        <!-- Subtle precision floor glow line matching the laser beam height -->
-        <div
-          class="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 opacity-25 transition-colors duration-700"
-          :class="activeRouteMode === 'failover' ? 'bg-gradient-to-r from-transparent via-amber-400/60 to-transparent' : 'bg-gradient-to-r from-transparent via-teal-400/60 to-transparent'"
-        ></div>
-
-        <!-- Full-bleed transparent 3D AI Optical Routing Core spanning edge-to-edge -->
-        <div
-          class="absolute -left-[8%] top-1/2 w-[126%] -translate-y-1/2 opacity-60 sm:-left-[4%] sm:w-[102%] sm:opacity-80 lg:-left-[1%] lg:w-[78%] lg:opacity-100 xl:left-0 xl:w-[76%]"
-        >
-          <div class="will-change-transform" :style="routingParallaxStyle">
-            <img
-              src="/home-demo/routing-ai-core.webp"
-              :alt="t('homeV2.routing.imageAlt')"
-              class="routing-float h-auto w-full select-none object-contain transition-[filter] duration-700 ease-out"
-              :class="
-                activeRouteMode === 'failover'
-                  ? 'hue-rotate-[-22deg] saturate-125 brightness-105'
-                  : 'drop-shadow-[0_24px_70px_rgba(20,184,166,0.22)]'
-              "
-              loading="lazy"
-            />
-          </div>
-        </div>
-
-        <!-- Gentle right-side readability scrim letting the laser beam run full width -->
-        <div
-          class="absolute inset-0"
-          style="background: linear-gradient(90deg, rgba(6,10,13,0) 0%, rgba(6,10,13,0) 38%, rgba(6,10,13,0.48) 60%, rgba(6,10,13,0.78) 100%)"
-        ></div>
-        <div
-          class="absolute inset-0"
-          style="background: linear-gradient(180deg, #060A0D 0%, transparent 12%, transparent 88%, #060A0D 100%)"
-        ></div>
-      </div>
-
-      <div class="relative z-10 flex w-full justify-end px-6 sm:px-10 lg:px-12 xl:px-16">
-        <div class="w-full max-w-[680px]" data-reveal>
-          <h2 class="text-[clamp(2.15rem,3.8vw,3.5rem)] font-semibold leading-[1.08] tracking-[-0.03em] text-[#F1F5F4]">
-            {{ t('homeV2.routing.title') }}
-          </h2>
-          <p class="mt-4 max-w-[560px] text-[15.5px] leading-[1.68] text-[#A2B6BC]">
-            {{ t('homeV2.routing.description') }}
-          </p>
-
-          <!-- Open-air hairline pool switchboard (synced with 3D optical core backlight) -->
-          <div class="mt-9 border-t border-white/10 pt-5">
-            <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <span class="font-mono text-[11.5px] tracking-wide text-[#839A9F]">
-                {{ t('homeV2.routing.poolStatusLabel') }}
-              </span>
-
-              <div class="inline-flex items-center gap-1.5">
-                <button
-                  type="button"
-                  class="rounded-lg px-4 py-2 text-xs font-semibold transition-colors duration-200"
-                  :class="
-                    activeRouteMode === 'primary'
-                      ? 'bg-primary-500 text-[#031211]'
-                      : 'border border-white/10 bg-white/[0.03] text-[#9AAFB4] hover:border-white/25 hover:text-white'
-                  "
-                  @click="activeRouteMode = 'primary'"
-                >
-                  {{ t('homeV2.routing.primaryBtn') }}
-                </button>
-                <button
-                  type="button"
-                  class="rounded-lg px-4 py-2 text-xs font-semibold transition-colors duration-200"
-                  :class="
-                    activeRouteMode === 'failover'
-                      ? 'bg-[#E2954B] text-[#140A02]'
-                      : 'border border-white/10 bg-white/[0.03] text-[#9AAFB4] hover:border-white/25 hover:text-white'
-                  "
-                  @click="activeRouteMode = 'failover'"
-                >
-                  {{ t('homeV2.routing.failoverBtn') }}
-                </button>
-              </div>
-            </div>
-
-            <div class="divide-y divide-white/[0.08] border-y border-white/[0.08]">
-              <button
-                v-for="pool in routingPools"
-                :key="pool.id"
-                type="button"
-                class="group flex w-full items-center gap-3 px-3 py-4 text-left transition-colors duration-200 hover:bg-white/[0.04] sm:gap-5"
-                :class="
-                  pool.tone === 'active'
-                    ? 'bg-primary-500/[0.08]'
-                    : pool.tone === 'failover'
-                      ? 'bg-[#E2954B]/[0.1]'
-                      : 'bg-[#060A0D]/30'
-                "
-                @click="activeRouteMode = pool.targetMode"
-              >
-                <span class="w-9 shrink-0 font-mono text-[11.5px] tabular-nums text-[#7E949A]">
-                  {{ pool.id }}
-                </span>
-
-                <div class="flex min-w-0 flex-1 items-center gap-3">
-                  <img
-                    :src="pool.icon"
-                    :alt="pool.name"
-                    class="h-5 w-5 shrink-0 object-contain"
-                    :class="[
-                      { 'brightness-0 invert': pool.mono },
-                      pool.tone === 'muted' ? 'opacity-40' : 'opacity-95',
-                    ]"
-                  />
-                  <span
-                    class="truncate text-[14.5px] font-medium transition-colors"
-                    :class="
-                      pool.tone === 'muted'
-                        ? 'text-[#6F8287] line-through decoration-white/20'
-                        : 'text-[#EBF2F2] group-hover:text-white'
-                    "
-                  >
-                    {{ pool.name }}
-                  </span>
-                </div>
-
-                <!-- Slim load gauge -->
-                <div class="hidden h-1.5 w-24 shrink-0 overflow-hidden rounded-full bg-white/10 sm:block md:w-28">
-                  <div
-                    class="h-full rounded-full transition-all duration-500"
-                    :class="
-                      pool.tone === 'active'
-                        ? 'bg-primary-400'
-                        : pool.tone === 'failover'
-                          ? 'bg-[#E2954B]'
-                          : 'bg-white/30'
-                    "
-                    :style="{ width: `${pool.load}%` }"
-                  ></div>
-                </div>
-
-                <span
-                  class="w-14 shrink-0 text-right font-mono text-[12.5px] tabular-nums"
-                  :class="
-                    pool.tone === 'active'
-                      ? 'text-primary-300'
-                      : pool.tone === 'failover'
-                        ? 'text-[#F2BA83]'
-                        : pool.tone === 'muted'
-                          ? 'text-[#E2954B]'
-                          : 'text-[#9AAFB4]'
-                  "
-                >
-                  {{ pool.latency }}
-                </span>
-
-                <span
-                  class="hidden w-[116px] shrink-0 text-right font-mono text-[11.5px] sm:inline-block"
-                  :class="
-                    pool.tone === 'active'
-                      ? 'text-primary-300'
-                      : pool.tone === 'failover'
-                        ? 'text-[#F2BA83]'
-                        : 'text-[#7E949A]'
-                  "
-                >
-                  {{ pool.status }}
-                </span>
-              </button>
-            </div>
-
-            <!-- Live output status line -->
-            <div class="mt-4 flex items-center gap-2.5 font-mono text-[12px]">
-              <span
-                class="h-1.5 w-1.5 shrink-0 rounded-full transition-colors duration-300"
-                :class="activeRouteMode === 'primary' ? 'bg-primary-400' : 'bg-[#E2954B]'"
-                aria-hidden="true"
-              ></span>
-              <span
-                class="transition-colors duration-300"
-                :class="activeRouteMode === 'primary' ? 'text-[#B5CACF]' : 'text-[#F2BA83]'"
-              >
-                {{ routingOutcome }}
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ================================================================ -->
-    <!-- CHAPTER 3: FULL-BLEED CACHE VAULT (Bleed-Right Glass Plates)     -->
-    <!-- ================================================================ -->
-    <section id="cache" class="relative flex min-h-[700px] w-full items-center overflow-hidden bg-[#060A0D] py-24 lg:min-h-[760px]">
-      <!-- Edge-to-edge 3D glass plates artwork anchored right -->
-      <div class="pointer-events-none absolute inset-0 overflow-hidden">
-        <img
-          src="/home-demo/chapter-cache-vault.jpg"
-          :alt="t('homeV2.cache.imageAlt')"
-          class="h-full w-full object-cover object-right opacity-75 will-change-transform lg:opacity-95"
-          :style="cacheParallaxStyle"
-          loading="lazy"
+    <div id="sky" class="relative w-full bg-[#010419]">
+      <!-- Single persistent WebGL 2 OmniAtlas3D globe + 3D OmniAPI-Relay.glb overlay -->
+      <div class="sticky top-0 z-0 h-screen w-full overflow-hidden">
+        <OmniAtlas3D
+          v-model:selected-route="selectedAtlasRoute"
+          scrolly-mode
+          :scroll-progress="atlasScrollProgress"
+          hide-provider-bar
         />
+        <!-- 7-layer glass cache stack -->
+        <CacheMorphStage :progress="cacheMorphProgress" />
         <div
-          class="absolute inset-0"
-          style="background: linear-gradient(270deg, rgba(6,10,13,0.08) 0%, rgba(6,10,13,0.45) 45%, rgba(6,10,13,0.92) 74%, rgba(6,10,13,0.98) 100%)"
+          class="pointer-events-none absolute inset-0 transition-opacity duration-500"
+          :style="{
+            opacity: Math.max(0, 1 - atlasScrollProgress * 1.4),
+            background:
+              'linear-gradient(90deg, rgba(2,7,20,0.84) 0%, rgba(2,7,20,0.48) 36%, rgba(2,7,20,0.04) 58%, transparent 100%)',
+          }"
         ></div>
         <div
-          class="absolute inset-0"
-          style="background: linear-gradient(180deg, #060A0D 0%, transparent 18%, transparent 82%, #060A0D 100%)"
+          class="pointer-events-none absolute inset-0 transition-opacity duration-500"
+          :style="{
+            opacity:
+              atlasScrollProgress <= 1
+                ? Math.min(1, Math.max(0, (atlasScrollProgress - 0.35) * 1.6))
+                : Math.max(0, 1 - (atlasScrollProgress - 1) * 2.5),
+            background:
+              'linear-gradient(270deg, rgba(6,10,13,0.9) 0%, rgba(6,10,13,0.68) 36%, rgba(6,10,13,0.06) 60%, transparent 100%)',
+          }"
+        ></div>
+        <div
+          class="pointer-events-none absolute inset-0 transition-opacity duration-500"
+          :style="{
+            opacity:
+              atlasScrollProgress <= 3.7
+                ? Math.min(1, Math.max(0, (atlasScrollProgress - 1.05) * 2.2))
+                : Math.max(0, 1 - (atlasScrollProgress - 3.7) / 0.55),
+            background:
+              'linear-gradient(90deg, rgba(2,7,20,0.9) 0%, rgba(2,7,20,0.62) 34%, rgba(2,7,20,0.04) 56%, transparent 100%)',
+          }"
+        ></div>
+        <div
+          class="pointer-events-none absolute inset-0 transition-opacity duration-500"
+          :style="{
+            opacity: Math.min(1, Math.max(0, (atlasScrollProgress - 5.05) / 0.7)),
+            background:
+              'linear-gradient(180deg, rgba(2,6,18,0.92) 0%, rgba(2,6,18,0.68) 28%, rgba(2,6,18,0.16) 52%, rgba(4,8,14,0.9) 100%)',
+          }"
+        ></div>
+        <div
+          class="pointer-events-none absolute inset-0"
+          style="background: linear-gradient(180deg, rgba(2,7,20,0.38) 0%, transparent 18%, transparent 82%, rgba(5,9,12,0.96) 100%)"
         ></div>
       </div>
 
-      <div class="relative z-10 w-full px-6 sm:px-10 lg:px-16 xl:px-24">
-        <div class="max-w-xl" data-reveal>
-          <p class="mb-4 font-mono text-[11px] tracking-[0.2em] uppercase text-teal-300/90">
-            {{ t('homeV2.cache.eyebrow') }}
-          </p>
-          <h2 class="text-3xl font-semibold leading-[1.12] tracking-[-0.03em] text-[#F1F5F4] sm:text-5xl">
-            {{ t('homeV2.cache.titleLine1') }}<br />{{ t('homeV2.cache.titleLine2') }}
-          </h2>
-          <p class="mt-5 text-base leading-[1.7] text-[#A8B7BC]">
-            {{ t('homeV2.cache.description') }}
-          </p>
+      <!-- Overlaid Scroll Chapters (let pointer pass through to draggable 3D globe) -->
+      <div class="pointer-events-none relative z-10 -mt-[100vh]">
+        <!-- Chapter 1: Atlas Hero -->
+        <section class="flex min-h-screen w-full flex-col justify-between">
+          <div class="h-20 shrink-0"></div>
 
-          <!-- Interactive Cache Savings Estimator -->
-          <div class="mt-9 rounded-2xl border border-white/10 bg-[#0C1419]/75 p-6 backdrop-blur-xl">
-            <div class="mb-4 flex items-center justify-between font-mono text-xs">
-              <span class="text-[#93A3A8]">{{ t('homeV2.cache.contextSizeLabel') }}</span>
-              <span class="text-sm font-semibold text-teal-300 tabular-nums">{{ formattedContextLabel }} tokens</span>
-            </div>
+          <div
+            class="my-auto w-full px-6 pt-6 pb-24 sm:px-10 sm:pb-20 lg:px-14 lg:py-10 xl:px-20 will-change-transform"
+            :style="heroCopyStyle"
+          >
+            <div class="atlas-hero-copy pointer-events-auto max-w-[540px]">
+              <h1 class="text-[clamp(2.35rem,3.9vw,3.6rem)] font-semibold leading-[1.09] tracking-[-0.035em] text-[#F1F5F4]">
+                {{ t('homeV2.hero.title') }}
+              </h1>
+              <p class="mt-4 max-w-[460px] text-[15px] leading-[1.68] text-[#9AAFB4]">
+                {{ t('homeV2.demo3.heroDescription') }}
+              </p>
 
-            <input
-              v-model.number="contextTokensK"
-              type="range"
-              min="100"
-              max="1000"
-              step="50"
-              :aria-label="t('homeV2.cache.rangeAria')"
-              class="demo-range w-full cursor-pointer"
-            />
+              <div class="mt-7 flex flex-wrap items-center gap-5">
+                <router-link
+                  :to="isAuthenticated ? dashboardPath : '/register'"
+                  class="inline-flex items-center justify-center rounded-lg bg-primary-500 px-5 py-2.5 text-[13.5px] font-semibold text-[#031211] transition-colors duration-200 hover:bg-primary-400"
+                >
+                  {{ isAuthenticated ? t('homeV2.hero.dashboardCta') : t('homeV2.hero.primaryCta') }}
+                </router-link>
+                <a
+                  href="#satellite"
+                  class="group inline-flex items-center gap-1.5 text-[13.5px] font-medium text-[#C7D6D9] transition-colors duration-200 hover:text-primary-300"
+                >
+                  <span>{{ t('homeV2.demo3.heroSecondaryCta') }}</span>
+                  <span class="transition-transform duration-200 group-hover:translate-y-0.5" aria-hidden="true">&darr;</span>
+                </a>
+              </div>
 
-            <div class="mt-6 grid grid-cols-3 gap-4 border-t border-white/10 pt-5 font-mono tabular-nums">
-              <div>
-                <div class="text-[10px] uppercase tracking-wider text-[#93A3A8]">{{ t('homeV2.cache.withoutCache') }}</div>
-                <div class="mt-1 text-lg text-[#93A3A8] line-through decoration-white/30">
-                  ${{ costWithoutCache.toFixed(0) }}
+              <div class="mt-9 border-t border-white/10 pt-5">
+                <div class="mb-3 flex items-center justify-between gap-4">
+                  <span class="font-mono text-[11px] tracking-wide text-[#7E949A]">{{ t('homeV2.hero.routesLabel') }}</span>
+                  <button
+                    type="button"
+                    class="font-mono text-[11px] transition-colors"
+                    :class="selectedAtlasRoute === -1 ? 'text-primary-300' : 'text-[#7E949A] hover:text-[#F1F5F4]'"
+                    @click="selectAtlasRoute(-1)"
+                  >
+                    {{ selectedAtlasRoute === -1 ? t('homeV2.hero.viewingAll') : t('homeV2.hero.viewAll') }}
+                  </button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  <button
+                    v-for="route in ATLAS_ROUTES"
+                    :key="route.id"
+                    type="button"
+                    class="group flex flex-col items-start rounded-lg border px-3 py-2.5 text-left backdrop-blur-md transition-all duration-200"
+                    :class="
+                      selectedAtlasRoute === route.id
+                        ? 'border-primary-400/70 bg-primary-500/15'
+                        : 'border-white/10 bg-[#060D17]/65 hover:border-white/25 hover:bg-[#0A1522]/80'
+                    "
+                    :aria-pressed="selectedAtlasRoute === route.id"
+                    :title="`${t('homeV2.atlas.defaultOrigin')} → ${route.city}`"
+                    @click="selectAtlasRoute(route.id)"
+                  >
+                    <div class="flex w-full items-center justify-between gap-2">
+                      <div class="flex min-w-0 items-center gap-2">
+                        <img
+                          :src="route.icon"
+                          :alt="route.name"
+                          class="h-4 w-4 shrink-0 object-contain opacity-90"
+                          :class="{ 'brightness-0 invert': route.mono }"
+                        />
+                        <span class="truncate text-[12.5px] font-medium text-[#D4E0E3] group-hover:text-white">
+                          {{ route.name }}
+                        </span>
+                      </div>
+                      <span class="h-1.5 w-1.5 shrink-0 rounded-full" :style="{ backgroundColor: route.color }" aria-hidden="true"></span>
+                    </div>
+                    <span class="mt-1.5 font-mono text-[10.5px] text-[#7E949A]">{{ route.city }}</span>
+                  </button>
                 </div>
               </div>
-              <div>
-                <div class="text-[10px] uppercase tracking-wider text-teal-300/90">{{ t('homeV2.cache.withOmni', { siteName }) }}</div>
-                <div class="mt-1 text-lg font-semibold text-[#F1F5F4]">
-                  ${{ costWithCache.toFixed(0) }}
+            </div>
+          </div>
+        </section>
+
+        <!-- Chapter 2: Unified AI Gateway Capabilities -->
+        <section id="satellite" class="flex min-h-screen w-full items-end px-6 pb-20 pt-24 sm:px-10 lg:items-center lg:justify-end lg:px-10 lg:pb-16 xl:px-12">
+          <div class="pointer-events-auto w-full max-w-[500px] lg:w-[42vw] lg:max-w-[540px]">
+            <p class="font-mono text-[11px] uppercase tracking-[0.22em] text-[#7DD3D8]">
+              {{ t('homeV2.demo3.satellite.eyebrow') }}
+            </p>
+            <h2 class="mt-3 text-[clamp(2rem,2.9vw,2.85rem)] font-semibold leading-[1.1] tracking-[-0.034em] text-[#F1F5F4]">
+              <span class="block">{{ t('homeV2.demo3.satellite.titleLine1') }}</span>
+              <span class="block sm:whitespace-nowrap">{{ t('homeV2.demo3.satellite.titleLine2') }}</span>
+            </h2>
+            <p class="mt-4 text-[14.5px] leading-[1.68] text-[#96ABB1]">
+              {{ t('homeV2.demo3.satellite.description') }}
+            </p>
+
+            <div class="mt-8 divide-y divide-white/[0.08] border-y border-white/[0.08]">
+              <div
+                v-for="item in PRODUCT_PILLARS"
+                :key="item.key"
+                class="flex items-start gap-3.5 py-4"
+              >
+                <span
+                  class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full"
+                  :style="{ backgroundColor: item.accent, boxShadow: `0 0 10px ${item.accent}aa` }"
+                  aria-hidden="true"
+                ></span>
+                <div>
+                  <h3 class="text-[14.5px] font-semibold text-[#EEF4F4]">
+                    {{ item.title }}
+                  </h3>
+                  <p class="mt-1 text-[13px] leading-[1.6] text-[#8DA3A9]">
+                    {{ item.desc }}
+                  </p>
                 </div>
               </div>
-              <div class="text-right">
-                <div class="text-[10px] uppercase tracking-wider text-[#93A3A8]">{{ t('homeV2.cache.saved') }}</div>
-                <div class="mt-1 text-lg font-semibold text-teal-300">−{{ savingsPercent }}%</div>
-              </div>
             </div>
-            <p class="mt-3 text-[11px] text-[#7F9096]">
-              {{ t('homeV2.cache.disclaimer') }}
+
+            <div class="mt-7 flex flex-wrap items-center gap-5">
+              <router-link
+                :to="isAuthenticated ? dashboardPath : '/register'"
+                class="inline-flex items-center justify-center rounded-lg bg-[#4FFFE8] px-5 py-2.5 text-[13.5px] font-semibold text-[#031614] transition-colors hover:bg-[#82fff0]"
+              >
+                {{ isAuthenticated ? t('homeV2.hero.dashboardCta') : t('homeV2.hero.primaryCta') }}
+              </router-link>
+              <a
+                href="#cache"
+                class="group inline-flex items-center gap-1.5 text-[13.5px] font-medium text-[#C7D6D9] transition-colors hover:text-[#4FFFE8]"
+              >
+                <span>{{ t('homeV2.demo3.satellite.ctaSecondary') }}</span>
+                <span class="transition-transform duration-200 group-hover:translate-y-0.5" aria-hidden="true">&darr;</span>
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <!-- Chapter 3: Prompt Cache & Sticky Session narrative synced with 3D morph -->
+        <section
+          id="cache"
+          class="flex min-h-[280vh] w-full items-start px-6 pb-32 pt-[24vh] sm:px-10 lg:px-14 xl:px-20"
+        >
+          <div class="pointer-events-auto sticky top-[30vh] w-full max-w-[460px] lg:ml-[6%] xl:ml-[9%]">
+            <p class="font-mono text-[11px] uppercase tracking-[0.22em] text-[#5CE4FF]/90">
+              {{ t('homeV2.demo3.cacheMorph.eyebrow') }} · {{ currentCacheBeat.step }}/04
+            </p>
+            <h2 class="mt-3 text-[clamp(1.9rem,2.7vw,2.65rem)] font-semibold leading-[1.12] tracking-[-0.032em] text-[#F1F5F4]">
+              {{ currentCacheBeat.title }}
+            </h2>
+            <p class="mt-4 text-[14.5px] leading-[1.7] text-[#9FB4BA]">
+              {{ currentCacheBeat.desc }}
+            </p>
+            <div class="mt-7 flex items-center gap-2" aria-hidden="true">
+              <span
+                v-for="(beat, idx) in CACHE_BEATS"
+                :key="beat.step"
+                class="block h-[3px] rounded-full transition-all duration-300"
+                :class="activeCacheBeatIdx === idx ? 'w-11' : 'w-6 bg-white/20'"
+                :style="
+                  activeCacheBeatIdx === idx
+                    ? { backgroundColor: beat.accent, boxShadow: `0 0 12px ${beat.accent}88` }
+                    : undefined
+                "
+              ></span>
+            </div>
+            <p class="mt-6 font-mono text-[11px] text-[#7E949A]">
+              {{ cacheMorphProgress > 0.8 ? t('homeV2.demo3.cacheMorph.cueReassemble') : t('homeV2.demo3.cacheMorph.cueNext') }}
             </p>
           </div>
-        </div>
+        </section>
+
+        <!-- Chapter 4: First reassemble into complete globe & hold, THEN zoom into panoramic horizon -->
+        <section class="relative min-h-[260vh] w-full">
+          <span id="network" class="pointer-events-none absolute left-0 top-[100vh] h-px w-px" aria-hidden="true"></span>
+          <div
+            class="sticky top-0 flex h-screen w-full flex-col justify-between px-6 pb-10 pt-20 transition-opacity duration-200 sm:px-10 lg:pb-12 lg:pt-[11vh]"
+            :style="{ opacity: networkHorizonOpacity }"
+          >
+            <div class="relative mx-auto max-w-4xl text-center">
+              <div
+                class="pointer-events-none absolute -inset-x-12 -inset-y-8 -z-10"
+                style="background: radial-gradient(ellipse at center, rgba(2,6,18,0.88) 0%, rgba(2,6,18,0.58) 48%, transparent 78%)"
+                aria-hidden="true"
+              ></div>
+              <p
+                class="mb-3 font-mono text-[11px] font-medium tracking-[0.22em] uppercase text-[#8EF4FF]"
+                style="text-shadow: 0 2px 14px rgba(1,4,16,0.95)"
+              >
+                {{ t('homeV2.network.eyebrow') }}
+              </p>
+              <h2
+                class="text-[clamp(1.95rem,3.6vw,3.15rem)] font-semibold leading-[1.12] tracking-[-0.03em] text-white"
+                style="text-shadow: 0 2px 24px rgba(1,4,16,0.92)"
+              >
+                {{ t('homeV2.network.title') }}
+              </h2>
+              <p
+                class="mx-auto mt-4 max-w-2xl text-[15px] leading-[1.7] text-[#E2EDF4]"
+                style="text-shadow: 0 1px 16px rgba(1,4,16,0.95)"
+              >
+                {{ t('homeV2.network.description') }}
+              </p>
+            </div>
+
+            <div class="mx-auto mt-auto grid w-full max-w-6xl grid-cols-2 gap-8 border-t border-white/20 pt-7 text-center sm:grid-cols-4">
+              <div>
+                <div class="font-mono text-3xl font-semibold tracking-tight text-white tabular-nums">&lt; 30ms</div>
+                <div class="mt-1 text-xs text-[#C8D6DC]">{{ t('homeV2.network.failoverStat') }}</div>
+              </div>
+              <div>
+                <div class="font-mono text-3xl font-semibold tracking-tight text-white tabular-nums">99.99%</div>
+                <div class="mt-1 text-xs text-[#C8D6DC]">{{ t('homeV2.network.uptimeStat') }}</div>
+              </div>
+              <div>
+                <div class="font-mono text-3xl font-semibold tracking-tight text-white tabular-nums">50+</div>
+                <div class="mt-1 text-xs text-[#C8D6DC]">{{ t('homeV2.network.modelsStat') }}</div>
+              </div>
+              <div>
+                <div class="font-mono text-3xl font-semibold tracking-tight text-white tabular-nums">0-Log</div>
+                <div class="mt-1 text-xs text-[#C8D6DC]">{{ t('homeV2.network.zeroLogStat') }}</div>
+              </div>
+            </div>
+          </div>
+        </section>
       </div>
-    </section>
+    </div>
 
     <!-- ================================================================ -->
-    <!-- CHAPTER 4: INTERACTIVE 3D MODEL COVERFLOW GALLERY                -->
+    <!-- CHAPTER 5: INTERACTIVE 3D MODEL COVERFLOW GALLERY                -->
     <!-- ================================================================ -->
-    <section id="models" class="relative w-full overflow-hidden bg-[#060A0D] py-24">
-      <div class="mx-auto max-w-3xl px-6 text-center" data-reveal>
-        <p class="mb-4 font-mono text-[11px] tracking-[0.2em] uppercase text-teal-300/90">
+    <section
+      id="models"
+      class="relative w-full overflow-hidden py-24 lg:py-28"
+      style="background: radial-gradient(ellipse 70% 44% at 50% 58%, rgba(22,82,148,0.22) 0%, transparent 72%), linear-gradient(180deg, #020612 0%, #030a1a 38%, #040b16 74%, #060a0d 100%)"
+    >
+      <div class="mx-auto max-w-4xl px-6 text-center">
+        <p class="mb-4 font-mono text-[11px] tracking-[0.22em] uppercase text-[#7BE8FF]/90">
           {{ t('homeV2.models.eyebrow') }}
         </p>
-        <h2 class="text-3xl font-semibold leading-[1.12] tracking-[-0.03em] text-[#F1F5F4] sm:text-5xl">
+        <h2 class="text-[clamp(2rem,3.4vw,3.1rem)] font-semibold leading-[1.12] tracking-[-0.03em] text-white">
           {{ t('homeV2.models.title') }}
         </h2>
-        <p class="mt-4 text-base leading-[1.7] text-[#93A3A8]">
+        <p class="mx-auto mt-4 max-w-2xl text-[15px] leading-[1.7] text-[#AFC0CC]">
           {{ t('homeV2.models.description') }}
         </p>
       </div>
 
-      <div class="mt-10" data-reveal>
+      <div class="mt-10">
         <ModelCoverflowGlass
           :show-model-plaza-entry="showModelPlazaEntry"
           card-backdrop-url="/home-demo/silk-glass-wave.jpg"
@@ -1111,84 +928,12 @@ onBeforeUnmount(() => {
     </section>
 
     <!-- ================================================================ -->
-    <!-- CHAPTER 5: FULL-BLEED PANORAMIC GLOBAL NETWORK                   -->
+    <!-- CHAPTER 6: SPLIT STICKY + STACKING CODE CARDS WORKBENCH          -->
     <!-- ================================================================ -->
-    <section id="network" class="relative flex min-h-[640px] w-full flex-col justify-between overflow-hidden bg-[#060A0D] py-20 lg:min-h-[720px]">
-      <!-- Edge-to-edge planetary horizon -->
-      <div class="pointer-events-none absolute inset-0 overflow-hidden">
-        <img
-          src="/home-demo/chapter-global-network.jpg"
-          :alt="t('homeV2.network.imageAlt')"
-          class="h-full w-full object-cover object-center opacity-85 will-change-transform"
-          :style="globeParallaxStyle"
-          loading="lazy"
-        />
-        <div
-          class="absolute inset-0"
-          style="background: linear-gradient(180deg, #060A0D 0%, rgba(6,10,13,0.45) 28%, rgba(6,10,13,0.08) 55%, rgba(6,10,13,0.88) 100%)"
-        ></div>
-      </div>
-
-      <!-- Subtle glowing region beacons positioned across the horizon -->
-      <div class="pointer-events-none absolute inset-0 hidden md:block" aria-hidden="true">
-        <div
-          v-for="node in REGION_BEACONS"
-          :key="node.id"
-          class="absolute -translate-x-1/2 -translate-y-1/2"
-          :style="{ left: node.left, top: node.top }"
-        >
-          <span class="relative flex h-2.5 w-2.5">
-            <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-teal-300 opacity-60"></span>
-            <span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-teal-300 shadow-[0_0_16px_#5eead4]"></span>
-          </span>
-          <div class="mt-2 whitespace-nowrap rounded-full border border-white/15 bg-[#060A0D]/70 px-2.5 py-0.5 font-mono text-[10px] text-[#E2EAEB] backdrop-blur-md">
-            {{ node.name }} <span class="text-teal-300">{{ node.latency }}</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Top Header Floating Openly Over Space -->
-      <div class="relative z-10 mx-auto max-w-3xl px-6 text-center" data-reveal>
-        <p class="mb-4 font-mono text-[11px] tracking-[0.2em] uppercase text-teal-300/90">
-          {{ t('homeV2.network.eyebrow') }}
-        </p>
-        <h2 class="text-3xl font-semibold leading-[1.12] tracking-[-0.03em] text-[#F1F5F4] sm:text-5xl">
-          {{ t('homeV2.network.title') }}
-        </h2>
-        <p class="mt-4 text-base leading-[1.7] text-[#A8B7BC]">
-          {{ t('homeV2.network.description') }}
-        </p>
-      </div>
-
-      <!-- Bottom open-air hairline specs -->
-      <div
-        class="relative z-10 mx-auto mt-auto grid w-full max-w-6xl grid-cols-2 gap-8 border-t border-white/15 px-6 pt-8 text-center sm:grid-cols-4 sm:px-10"
-        data-reveal
-      >
-        <div>
-          <div class="font-mono text-3xl font-semibold tracking-tight text-[#F1F5F4] tabular-nums">&lt; 30ms</div>
-          <div class="mt-1 text-xs text-[#93A3A8]">{{ t('homeV2.network.failoverStat') }}</div>
-        </div>
-        <div>
-          <div class="font-mono text-3xl font-semibold tracking-tight text-[#F1F5F4] tabular-nums">99.99%</div>
-          <div class="mt-1 text-xs text-[#93A3A8]">{{ t('homeV2.network.uptimeStat') }}</div>
-        </div>
-        <div>
-          <div class="font-mono text-3xl font-semibold tracking-tight text-[#F1F5F4] tabular-nums">50+</div>
-          <div class="mt-1 text-xs text-[#93A3A8]">{{ t('homeV2.network.modelsStat') }}</div>
-        </div>
-        <div>
-          <div class="font-mono text-3xl font-semibold tracking-tight text-[#F1F5F4] tabular-nums">0-Log</div>
-          <div class="mt-1 text-xs text-[#93A3A8]">{{ t('homeV2.network.zeroLogStat') }}</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ================================================================ -->
-    <!-- CHAPTER 6: FULL-WIDTH INTEGRATION WORKBENCH                      -->
-    <!-- ================================================================ -->
-    <section id="integrate" class="relative w-full overflow-hidden border-t border-white/[0.06] bg-[#060A0D] py-24 lg:py-28">
-      <!-- Subtle fluted-glass ambient backdrop filling viewport width -->
+    <section
+      id="integrate"
+      class="relative w-full overflow-x-clip border-t border-white/[0.06] bg-[#060A0D] py-24 lg:py-28"
+    >
       <div class="pointer-events-none absolute inset-0 overflow-hidden">
         <img
           src="/home-demo/ecosystem-glass-macro.jpg"
@@ -1203,20 +948,20 @@ onBeforeUnmount(() => {
       </div>
 
       <div class="relative z-10 w-full px-6 sm:px-10 lg:px-14 xl:px-20">
-        <div class="grid w-full grid-cols-1 items-start gap-12 lg:grid-cols-12 lg:gap-14" data-reveal>
-          <!-- Left: Headline + real Base URL + 3-step guide -->
-          <div class="lg:col-span-5">
-            <h2 class="text-[clamp(2.15rem,3.6vw,3.35rem)] font-semibold leading-[1.09] tracking-[-0.03em] text-[#F1F5F4]">
-              {{ t('homeV2.integrate.title') }}
+        <div class="grid w-full grid-cols-1 items-start gap-12 lg:grid-cols-12 lg:gap-14">
+          <!-- Left: Sticky guide + Endpoint copy + interactive steps -->
+          <div class="lg:sticky lg:top-28 lg:col-span-5">
+            <h2 class="text-[clamp(2.1rem,3.4vw,3.15rem)] font-semibold leading-[1.1] tracking-[-0.03em] text-[#F1F5F4]">
+              {{ t('homeV2.demo3.integrate.titleLine1') }} <span class="whitespace-nowrap">{{ t('homeV2.demo3.integrate.titleHighlight') }}</span>
             </h2>
-            <p class="mt-4 max-w-[460px] text-[15.5px] leading-[1.68] text-[#9AAFB4]">
+            <p class="mt-4 max-w-[460px] text-[15px] leading-[1.68] text-[#9AAFB4]">
               {{ t('homeV2.integrate.description') }}
             </p>
 
             <!-- Live Base URL copy row -->
             <div class="mt-8">
               <div class="mb-2 font-mono text-[11px] text-[#7E949A]">{{ t('homeV2.integrate.endpointLabel') }}</div>
-              <div class="flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-[#070E12]/85 px-4 py-3 backdrop-blur-md">
+              <div class="flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-[#070E16]/85 px-4 py-3 backdrop-blur-md">
                 <code class="min-w-0 truncate font-mono text-[13px] text-[#E6F0EF]">
                   {{ integrateBaseUrl }}
                 </code>
@@ -1231,119 +976,167 @@ onBeforeUnmount(() => {
               </div>
             </div>
 
-            <!-- Sequential 3-step checklist -->
+            <!-- Interactive 3-step checklist synced to stacked cards -->
             <div class="mt-8 divide-y divide-white/[0.08] border-y border-white/[0.08]">
-              <div class="flex items-baseline gap-4 py-3.5 text-[14px] text-[#C7D6D9]">
-                <span class="w-4 shrink-0 font-mono text-[11.5px] text-primary-300 tabular-nums">1</span>
+              <button
+                type="button"
+                class="flex w-full items-baseline gap-4 py-3.5 text-left text-[14px] transition-colors"
+                :class="activeStackIdx === 0 ? 'text-white' : 'text-[#93A6AC] hover:text-[#D4E0E3]'"
+                @click="scrollToStackCard(0)"
+              >
+                <span class="w-4 shrink-0 font-mono text-[11.5px] tabular-nums" :style="{ color: activeStackIdx === 0 ? '#4fffe8' : '#5e737a' }">1</span>
                 <span>{{ t('homeV2.integrate.step1Before') }} <code class="font-mono text-[12.5px] text-[#E8D5A8]">base_url</code> {{ t('homeV2.integrate.step1After') }}</span>
-              </div>
-              <div class="flex items-baseline gap-4 py-3.5 text-[14px] text-[#C7D6D9]">
-                <span class="w-4 shrink-0 font-mono text-[11.5px] text-primary-300 tabular-nums">2</span>
+              </button>
+              <button
+                type="button"
+                class="flex w-full items-baseline gap-4 py-3.5 text-left text-[14px] transition-colors"
+                :class="activeStackIdx === 1 ? 'text-white' : 'text-[#93A6AC] hover:text-[#D4E0E3]'"
+                @click="scrollToStackCard(1)"
+              >
+                <span class="w-4 shrink-0 font-mono text-[11.5px] tabular-nums" :style="{ color: activeStackIdx === 1 ? '#5ab6ff' : '#5e737a' }">2</span>
                 <span>{{ t('homeV2.integrate.step2Before') }} <code class="font-mono text-[12.5px] text-[#93C5FD]">sk-omniapi-…</code> {{ t('homeV2.integrate.step2After') }}</span>
-              </div>
-              <div class="flex items-baseline gap-4 py-3.5 text-[14px] text-[#C7D6D9]">
-                <span class="w-4 shrink-0 font-mono text-[11.5px] text-primary-300 tabular-nums">3</span>
+              </button>
+              <button
+                type="button"
+                class="flex w-full items-baseline gap-4 py-3.5 text-left text-[14px] transition-colors"
+                :class="activeStackIdx >= 2 ? 'text-white' : 'text-[#93A6AC] hover:text-[#D4E0E3]'"
+                @click="scrollToStackCard(2)"
+              >
+                <span class="w-4 shrink-0 font-mono text-[11.5px] tabular-nums" :style="{ color: activeStackIdx >= 2 ? '#b08cff' : '#5e737a' }">3</span>
                 <span>{{ t('homeV2.integrate.step3') }}</span>
-              </div>
+              </button>
+            </div>
+
+            <!-- Compact card jumper pills -->
+            <div class="mt-6 flex flex-wrap gap-2">
+              <button
+                v-for="(tab, idx) in codeTabs"
+                :key="`jump-${tab.id}`"
+                type="button"
+                class="rounded-full border px-3 py-1 font-mono text-[11px] transition-all"
+                :class="
+                  activeStackIdx === idx
+                    ? 'border-white/25 bg-white/10 text-white'
+                    : 'border-white/10 bg-white/[0.02] text-[#839A9F] hover:border-white/20 hover:text-[#D4E0E3]'
+                "
+                @click="scrollToStackCard(idx)"
+              >
+                0{{ idx + 1 }} · {{ tab.label }}
+              </button>
             </div>
           </div>
 
-          <!-- Right: Sleek flat IDE code workbench -->
-          <div class="overflow-hidden rounded-xl border border-white/10 bg-[#070E12]/90 backdrop-blur-xl lg:col-span-7">
-            <!-- Underline tab bar -->
-            <div class="flex items-center justify-between gap-4 overflow-x-auto border-b border-white/10 px-4 sm:px-6">
-              <div class="flex items-center gap-5">
-                <button
-                  v-for="tab in codeTabs"
-                  :key="tab.id"
-                  type="button"
-                  class="-mb-px shrink-0 border-b-2 py-3.5 text-[13px] font-medium transition-colors"
-                  :class="
-                    activeCodeTab === tab.id
-                      ? 'border-primary-400 text-[#F1F5F4]'
-                      : 'border-transparent text-[#839A9F] hover:text-[#D4E0E3]'
-                  "
-                  @click="activeCodeTab = tab.id"
-                >
-                  {{ tab.label }}
-                </button>
-              </div>
-              <span class="hidden shrink-0 font-mono text-[11px] text-[#60757B] sm:inline">
-                {{ currentCodeMeta }}
-              </span>
-            </div>
-
-            <!-- Syntax-highlighted code with line numbers -->
-            <div class="overflow-x-auto px-4 py-6 font-mono text-[13px] leading-[1.8] sm:px-6 sm:py-7">
-              <div
-                v-for="(tokens, lineIdx) in highlightedCodeLines"
-                :key="`${activeCodeTab}-${lineIdx}`"
-                class="flex min-w-max gap-5"
+          <!-- Right: Sticky Stacking Code Cards -->
+          <div class="flex flex-col gap-6 lg:col-span-7 lg:gap-0 lg:pb-4">
+            <div
+              v-for="(tab, idx) in codeTabs"
+              :key="`stack-${tab.id}`"
+              :ref="(el) => setStackCardRef(idx, el)"
+              class="lg:sticky lg:mb-10 lg:last:mb-0"
+              :style="{
+                top: `calc(7rem + ${idx * 26}px)`,
+                zIndex: 10 + idx * 10,
+              }"
+            >
+              <article
+                class="overflow-hidden rounded-2xl border border-white/12 bg-[#060C15]/95 shadow-[0_-18px_48px_rgba(1,4,16,0.78)] backdrop-blur-xl transition-transform duration-150 will-change-transform"
+                :style="{
+                  transformOrigin: 'top center',
+                  transform: `scale(${(1 - (stackCardProgress[idx] || 0) * 0.055).toFixed(4)})`,
+                  filter: `brightness(${(1 - (stackCardProgress[idx] || 0) * 0.34).toFixed(3)})`,
+                }"
               >
-                <span class="w-5 shrink-0 select-none text-right text-[11.5px] text-[#4C6066] tabular-nums">
-                  {{ lineIdx + 1 }}
-                </span>
-                <span class="whitespace-pre"><span
-                  v-for="(tok, tokIdx) in tokens"
-                  :key="tokIdx"
-                  :class="tok.cls"
-                >{{ tok.text }}</span></span>
-              </div>
-            </div>
+                <div
+                  class="h-px w-full opacity-80"
+                  :style="{ background: `linear-gradient(90deg, ${STACK_ACCENTS[idx]}, transparent 65%)` }"
+                ></div>
 
-            <!-- Footer action bar -->
-            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-[#05090C]/90 px-4 py-3 sm:px-6">
-              <div class="flex items-center gap-2 font-mono text-[11.5px] text-[#839A9F]">
-                <span
-                  class="h-1.5 w-1.5 rounded-full"
-                  :class="
-                    isSimulating
-                      ? 'bg-primary-400'
-                      : simLines.length
-                        ? 'bg-primary-400'
-                        : 'bg-[#4C6066]'
-                  "
-                ></span>
-                <span>
-                  {{
-                    isSimulating
-                      ? t('homeV2.integrate.statusStreaming')
-                      : simLines.length
-                        ? t('homeV2.integrate.statusDone')
-                        : t('homeV2.integrate.statusReady')
-                  }}
-                </span>
-              </div>
+                <!-- Card header -->
+                <div class="flex items-center justify-between gap-4 border-b border-white/10 bg-[#08111E]/90 px-4 py-3.5 sm:px-6">
+                  <div class="flex items-center gap-3">
+                    <span
+                      class="font-mono text-[11px] font-semibold tabular-nums"
+                      :style="{ color: STACK_ACCENTS[idx] }"
+                    >
+                      0{{ idx + 1 }}
+                    </span>
+                    <h3 class="text-[13.5px] font-semibold text-[#F1F5F4]">{{ tab.label }}</h3>
+                  </div>
+                  <span class="font-mono text-[11px] text-[#728890]">
+                    {{ CODE_TAB_META[tab.id] || 'code' }}
+                  </span>
+                </div>
 
-              <div class="flex items-center gap-2.5">
-                <button
-                  type="button"
-                  class="rounded-lg border border-white/10 bg-white/[0.03] px-3.5 py-1.5 font-mono text-[11.5px] text-[#C7D6D9] transition-colors hover:border-white/25 hover:text-white"
-                  @click="copyCodeSnippet"
+                <!-- Syntax-highlighted code -->
+                <div class="overflow-x-auto px-4 py-6 font-mono text-[13px] leading-[1.82] sm:px-6 sm:py-7">
+                  <div
+                    v-for="(line, lineIdx) in tab.code.split('\n')"
+                    :key="`${tab.id}-l-${lineIdx}`"
+                    class="flex min-w-max gap-5"
+                  >
+                    <span class="w-5 shrink-0 select-none text-right text-[11.5px] text-[#4C6066] tabular-nums">
+                      {{ lineIdx + 1 }}
+                    </span>
+                    <span class="whitespace-pre"><span
+                      v-for="(tok, tokIdx) in tokenizeCodeLine(line)"
+                      :key="tokIdx"
+                      :class="tok.cls"
+                    >{{ tok.text }}</span></span>
+                  </div>
+                </div>
+
+                <!-- Footer action bar -->
+                <div class="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-[#040910]/95 px-4 py-3 sm:px-6">
+                  <div class="flex items-center gap-2 font-mono text-[11.5px] text-[#839A9F]">
+                    <span
+                      class="h-1.5 w-1.5 rounded-full"
+                      :class="simTabId === tab.id && (isSimulating || simLines.length) ? 'bg-primary-400' : 'bg-[#4C6066]'"
+                    ></span>
+                    <span>
+                      {{
+                        simTabId === tab.id && isSimulating
+                          ? t('homeV2.integrate.statusStreaming')
+                          : simTabId === tab.id && simLines.length
+                            ? t('homeV2.integrate.statusDone')
+                            : t('homeV2.integrate.statusReady')
+                      }}
+                    </span>
+                  </div>
+
+                  <div class="flex items-center gap-2.5">
+                    <button
+                      type="button"
+                      class="rounded-lg border border-white/10 bg-white/[0.03] px-3.5 py-1.5 font-mono text-[11.5px] text-[#C7D6D9] transition-colors hover:border-white/25 hover:text-white"
+                      @click="copyCardSnippet(tab.id, tab.code)"
+                    >
+                      {{ copiedCardId === tab.id ? t('homeV2.integrate.copied') : t('homeV2.integrate.copy') }}
+                    </button>
+                    <button
+                      type="button"
+                      :disabled="isSimulating"
+                      class="rounded-lg bg-primary-500 px-4 py-1.5 text-xs font-semibold text-[#031211] transition-colors hover:bg-primary-400 disabled:opacity-60"
+                      @click="runStreamDemo(tab.id)"
+                    >
+                      {{ simTabId === tab.id && isSimulating ? t('homeV2.integrate.running') : t('homeV2.integrate.runDemo') }}
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Live Simulated Stream Output -->
+                <div
+                  v-if="simTabId === tab.id && simLines.length"
+                  class="border-t border-white/[0.08] bg-[#03060B] px-4 py-4 font-mono text-[12px] leading-7 sm:px-6"
                 >
-                  {{ codeCopied ? t('homeV2.integrate.copied') : t('homeV2.integrate.copy') }}
-                </button>
-                <button
-                  type="button"
-                  :disabled="isSimulating"
-                  class="rounded-lg bg-primary-500 px-4 py-1.5 text-xs font-semibold text-[#031211] transition-colors hover:bg-primary-400 disabled:opacity-60"
-                  @click="runStreamDemo"
-                >
-                  {{ isSimulating ? t('homeV2.integrate.running') : t('homeV2.integrate.runDemo') }}
-                </button>
-              </div>
-            </div>
-
-            <!-- Live Simulated Stream Output -->
-            <div v-if="simLines.length" class="border-t border-white/[0.08] bg-[#04070A] px-4 py-4 font-mono text-[12px] leading-7 sm:px-6">
-              <div
-                v-for="(line, i) in simLines"
-                :key="i"
-                class="sim-line"
-                :class="getSimLineClass(line)"
-              >
-                {{ line }}
-              </div>
+                  <div
+                    v-for="(line, i) in simLines"
+                    :key="i"
+                    class="sim-line"
+                    :class="getSimLineClass(line)"
+                  >
+                    {{ line }}
+                  </div>
+                </div>
+              </article>
             </div>
           </div>
         </div>
@@ -1354,7 +1147,6 @@ onBeforeUnmount(() => {
     <!-- CHAPTER 7: FULL-BLEED OPTICAL PORTAL CLOSING CTA                 -->
     <!-- ================================================================ -->
     <section class="relative flex min-h-[620px] w-full items-center justify-center overflow-hidden bg-[#060A0D] py-28">
-      <!-- Symmetrical 3D optical aperture rings -->
       <div class="pointer-events-none absolute inset-0 overflow-hidden">
         <img
           src="/home-demo/cta-optical-portal.jpg"
@@ -1407,7 +1199,7 @@ onBeforeUnmount(() => {
     <footer class="w-full border-t border-white/10 bg-[#05080B] px-6 py-10 sm:px-10 lg:px-16 xl:px-24">
       <div class="flex flex-col items-center justify-between gap-6 sm:flex-row">
         <div class="flex items-center gap-3">
-          <img :src="siteLogo || '/logo.svg'" alt="OmniAPI" class="h-7 w-7 object-contain" />
+          <img :src="siteLogo || '/logo.svg'" :alt="siteName" class="h-7 w-7 object-contain" />
           <span class="text-sm font-semibold text-[#F1F5F4]">{{ siteName }}</span>
           <span class="font-mono text-xs text-[#7F9096]">&copy; {{ currentYear }}</span>
         </div>
@@ -1440,7 +1232,6 @@ onBeforeUnmount(() => {
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-/* Atlas Hero quiet single-motion entrance */
 .atlas-hero-copy {
   opacity: 0;
   transform: translate3d(0, 10px, 0);
@@ -1454,26 +1245,6 @@ onBeforeUnmount(() => {
   }
 }
 
-/* Hero orchestrated entrance */
-.hero-stagger {
-  opacity: 0;
-  transform: translate3d(0, 22px, 0);
-  animation: heroEnter 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-.hero-s1 { animation-delay: 0.08s; }
-.hero-s2 { animation-delay: 0.18s; }
-.hero-s3 { animation-delay: 0.3s; }
-.hero-s4 { animation-delay: 0.42s; }
-
-@keyframes heroEnter {
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-/* Scroll reveal */
 [data-reveal] {
   opacity: 0;
   transform: translate3d(0, 28px, 0);
@@ -1487,75 +1258,6 @@ onBeforeUnmount(() => {
   transform: translate3d(0, 0, 0);
 }
 
-/* Infinite seamless logo marquee */
-.marquee-track {
-  animation: marqueeFlow 36s linear infinite;
-}
-
-.marquee-track:hover {
-  animation-play-state: paused;
-}
-
-@keyframes marqueeFlow {
-  0% { transform: translate3d(0, 0, 0); }
-  100% { transform: translate3d(-50%, 0, 0); }
-}
-
-/* Subtle breathing cue */
-.scroll-cue-line {
-  transform-origin: left center;
-  animation: cuePulse 2.4s ease-in-out infinite;
-}
-
-@keyframes cuePulse {
-  0%, 100% { transform: scaleX(0.65); opacity: 0.45; }
-  50% { transform: scaleX(1.1); opacity: 1; }
-}
-
-.routing-float {
-  animation: routingFloat 6.5s ease-in-out infinite;
-}
-
-@keyframes routingFloat {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  50% { transform: translate3d(0, -10px, 0); }
-}
-
-/* Custom optical range slider */
-.demo-range {
-  -webkit-appearance: none;
-  appearance: none;
-  height: 3px;
-  border-radius: 9999px;
-  background: linear-gradient(90deg, rgba(20, 184, 166, 0.65), rgba(255, 255, 255, 0.16));
-  outline: none;
-}
-
-.demo-range::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 16px;
-  height: 16px;
-  border-radius: 9999px;
-  background: #5eead4;
-  border: 2px solid #060a0d;
-  box-shadow: 0 0 18px rgba(94, 234, 212, 0.65);
-  transition: transform 0.2s ease;
-}
-
-.demo-range::-webkit-slider-thumb:hover {
-  transform: scale(1.2);
-}
-
-.demo-range::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
-  border-radius: 9999px;
-  background: #5eead4;
-  border: 2px solid #060a0d;
-  box-shadow: 0 0 18px rgba(94, 234, 212, 0.65);
-}
-
 .sim-line {
   animation: simFade 0.28s ease-out forwards;
 }
@@ -1567,18 +1269,11 @@ onBeforeUnmount(() => {
 
 @media (prefers-reduced-motion: reduce) {
   .atlas-hero-copy,
-  .hero-stagger,
   [data-reveal] {
     opacity: 1 !important;
     transform: none !important;
     animation: none !important;
     transition: none !important;
-  }
-
-  .marquee-track,
-  .scroll-cue-line,
-  .routing-float {
-    animation: none !important;
   }
 }
 </style>
